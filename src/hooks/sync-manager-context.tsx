@@ -1,14 +1,3 @@
-import NetInfo from '@react-native-community/netinfo';
-import type { Session, User } from '@supabase/supabase-js';
-import React, {
-  createContext,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
-import { AppState } from 'react-native';
 import {
   getSupabaseClient,
   isSupabaseConfigured,
@@ -20,6 +9,8 @@ import {
   recordOtpSent,
   setAccountActive,
 } from '@/src/sync/accountStorage';
+import { ensurePersonalBestsCloudMigrated } from '@/src/sync/domains/personalBests';
+import { ensureWorkoutLogsCloudMigrated } from '@/src/sync/domains/workoutLogs';
 import {
   clearSyncedLocalData,
   enqueueCurrentLocalData,
@@ -28,8 +19,17 @@ import {
   remoteDataExists,
   syncNow as runSync,
 } from '@/src/sync/syncEngine';
-import { ensurePersonalBestsCloudMigrated } from '@/src/sync/domains/personalBests';
-import { ensureWorkoutLogsCloudMigrated } from '@/src/sync/domains/workoutLogs';
+import NetInfo from '@react-native-community/netinfo';
+import type { Session, User } from '@supabase/supabase-js';
+import React, {
+  createContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { AppState } from 'react-native';
 
 type SyncContextValue = {
   isConfigured: boolean;

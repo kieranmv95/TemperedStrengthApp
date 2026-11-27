@@ -173,7 +173,10 @@ export function AccountVerifyOtpScreen() {
       const nextSentAt = Date.now();
       setSentAt(nextSentAt);
       setNow(nextSentAt);
-      Alert.alert('Code sent', 'Check your email for a new code.');
+      Alert.alert(
+        'Code sent',
+        'Check your email for a new code. It sometimes goes to junk mail.'
+      );
     } catch (error) {
       console.error('Failed to resend account OTP:', error);
       Alert.alert('Could not resend code', 'Please try again shortly.');
@@ -202,6 +205,10 @@ export function AccountVerifyOtpScreen() {
           </Text>
           <Text style={styles.subtitle}>
             Enter the one-time code sent to {email}.
+          </Text>
+          <Text style={styles.subtitle}>
+            The code sometimes goes to junk mail. Check there if you can’t find
+            it.
           </Text>
         </View>
 

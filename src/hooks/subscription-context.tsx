@@ -16,7 +16,6 @@ import {
   isPromoProGrantActive,
   setDevProOverrideEnabled,
   setLastKnownPro,
-  setPromoProGrant,
   type PromoProGrant,
 } from '@/src/utils/storage';
 import { router } from 'expo-router';
@@ -61,7 +60,6 @@ type SubscriptionContextType = SubscriptionState & {
   }>;
   refresh: () => Promise<void>;
   refreshPromoPro: () => Promise<void>;
-  applyPromoProGrant: (grant: PromoProGrant) => Promise<void>;
   loadOfferings: () => Promise<void>;
   setDeveloperProOverrideEnabled: (enabled: boolean) => Promise<void>;
 };
@@ -295,30 +293,6 @@ export function SubscriptionProvider({
       };
     });
   }, [handleSubscriptionExpiry]);
-
-  const applyPromoProGrant = useCallback(async (grant: PromoProGrant) => {
-    await setPromoProGrant(grant);
-    promoProGrantRef.current = grant;
-
-    setState((prev) => {
-      const next = {
-        customerInfo: prev.customerInfo,
-        promoProGrant: grant,
-        isDeveloperProOverrideEnabled: prev.isDeveloperProOverrideEnabled,
-      };
-      const isRevenueCatPro = hasActiveProEntitlement(next.customerInfo);
-      const isPromoPro = isPromoProGrantActive(next.promoProGrant);
-      const isPro = computeIsPro(next);
-      previousIsProRef.current = isPro;
-      return {
-        ...prev,
-        promoProGrant: grant,
-        isRevenueCatPro,
-        isPromoPro,
-        isPro,
-      };
-    });
-  }, []);
 
   const purchase = useCallback(
     async (packageToPurchase: PurchasesPackage) => {
@@ -581,7 +555,6 @@ export function SubscriptionProvider({
     restore,
     refresh,
     refreshPromoPro,
-    applyPromoProGrant,
     loadOfferings,
     setDeveloperProOverrideEnabled,
   };

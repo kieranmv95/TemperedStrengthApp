@@ -103,7 +103,6 @@ const PATCH_NOTES: PatchNote[] = [
       'Start programs on any day of the week',
       'Mark days as complete or skipped',
       'Removed the start session',
-      'Promo redemption',
     ],
   },
   {

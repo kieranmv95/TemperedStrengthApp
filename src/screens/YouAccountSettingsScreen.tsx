@@ -204,10 +204,6 @@ export function YouAccountSettingsScreen() {
       router.push('/customer-center');
       return;
     }
-    if (isPromoPro) {
-      router.push('/account/redeem-promo');
-      return;
-    }
     router.push('/paywall');
   };
 
@@ -461,9 +457,6 @@ export function YouAccountSettingsScreen() {
     ? 'Create or sign in to an account. Your data is not currently backed up.'
     : 'Account backup is not configured in this build.';
   const proAccessibilityLabel = `Tempered Strength Pro, active. ${proBannerDescription}. Your Pro features include: ${PRO_FEATURES.join(', ')}`;
-  const redeemDescription = promoRemainingLabel
-    ? `${promoRemainingLabel}. Redeem another code once this expires.`
-    : 'Unlock Pro with a promo code.';
   const deleteAccountDescription = isDeletingAccount
     ? 'Deleting account and cloud backup…'
     : 'Permanently delete your account and cloud backup. Local data stays on this device.';
@@ -544,29 +537,6 @@ export function YouAccountSettingsScreen() {
                 </View>
               )
             ) : null}
-
-            {isPromoPro ? (
-              <View
-                style={styles.settingItem}
-                accessible
-                accessibilityLabel={`Redeem Pro code, ${redeemDescription}`}
-              >
-                <SettingText
-                  title="Redeem Pro code"
-                  description={redeemDescription}
-                />
-              </View>
-            ) : (
-              <PressableCard
-                onPress={() => router.push('/account/redeem-promo')}
-                accessibilityLabel={`Redeem Pro code, ${redeemDescription}`}
-              >
-                <SettingText
-                  title="Redeem Pro code"
-                  description={redeemDescription}
-                />
-              </PressableCard>
-            )}
           </View>
 
           <View style={styles.settingsSection}>

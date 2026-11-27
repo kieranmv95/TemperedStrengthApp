@@ -93,6 +93,10 @@ export function AccountEmailScreen() {
               ? 'Enter the email linked to your account to restore your data.'
               : 'We’ll email you a one-time code. No password needed.'}
           </Text>
+          <Text style={styles.subtitle}>
+            The code sometimes goes to junk mail. Check there if you can’t find
+            it.
+          </Text>
         </View>
 
         <View style={styles.field}>
