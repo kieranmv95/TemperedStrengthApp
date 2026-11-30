@@ -10,7 +10,7 @@ const SANITY_API_VERSION = '2024-01-01';
 
 /** AsyncStorage key for cached Sanity notification banner; local-only. */
 export const SANITY_APP_CONFIG_NOTIFICATION_CACHE_KEY =
-  'sanity_app_config_notification_v1';
+  'sanity_app_config_notification_v2';
 const CACHE_TTL_MS = __DEV__ ? 0 : 60 * 60 * 1000;
 
 export type LoadHomeRemoteNotificationBannerOptions = {
@@ -24,6 +24,7 @@ const groq = `*[_type == "appConfig"][0]{
     body,
     internalCtaText,
     internalCtaUrl,
+    showOnFreeOnly,
     borderColor,
     bgColor,
     titleColor,
@@ -51,6 +52,7 @@ type SanityNotificationDoc = {
   body?: string | null;
   internalCtaText?: string | null;
   internalCtaUrl?: string | null;
+  showOnFreeOnly?: boolean | null;
   borderColor?: string | null;
   bgColor?: string | null;
   titleColor?: string | null;
@@ -68,6 +70,8 @@ export type HomeRemoteNotificationBanner = {
   body: string;
   ctaText: string;
   ctaUrl: string;
+  /** When true, Pro subscribers do not see this banner. */
+  showOnFreeOnly: boolean;
   borderColor: string;
   bgColor: string;
   titleColor: string;
@@ -75,6 +79,23 @@ export type HomeRemoteNotificationBanner = {
   ctaColor: string;
   ctaTextColor: string;
 };
+
+/**
+ * Free-only banners stay hidden for Pro, and while subscription status is
+ * still resolving, so a Pro user does not see a flash of the banner.
+ */
+export function isHomeRemoteNotificationVisible(
+  banner: HomeRemoteNotificationBanner,
+  options: { isPro: boolean; subscriptionLoading: boolean }
+): boolean {
+  if (!banner.showOnFreeOnly) {
+    return true;
+  }
+  if (options.subscriptionLoading) {
+    return false;
+  }
+  return !options.isPro;
+}
 
 function sanitizeHex(
   value: string | null | undefined,
@@ -122,6 +143,7 @@ function mapNotification(
     body,
     ctaText,
     ctaUrl,
+    showOnFreeOnly: raw.showOnFreeOnly === true,
     borderColor: sanitizeHex(raw.borderColor, d.borderColor),
     bgColor: sanitizeHex(raw.bgColor, d.bgColor),
     titleColor: sanitizeHex(raw.titleColor, d.titleColor),
@@ -153,6 +175,7 @@ function normalizeBannerFromCache(
     body,
     internalCtaText: ctaText,
     internalCtaUrl: ctaUrl,
+    showOnFreeOnly: o.showOnFreeOnly === true,
     borderColor: typeof o.borderColor === 'string' ? o.borderColor : null,
     bgColor: typeof o.bgColor === 'string' ? o.bgColor : null,
     titleColor: typeof o.titleColor === 'string' ? o.titleColor : null,

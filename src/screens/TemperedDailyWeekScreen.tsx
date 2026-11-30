@@ -32,6 +32,7 @@ import {
   getTemperedDailyToday,
   getTemperedDayDate,
 } from '@/src/utils/temperedDaily';
+import { isTemperedDailyOpenToEveryone } from '@/src/utils/temperedDailyAccess';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -54,7 +55,10 @@ export default function TemperedDailyWeekScreen() {
     new Date()
   );
   const [selectedIndex, setSelectedIndex] = useState(todayIndex ?? 0);
-  const showProBadge = !subscriptionLoading && !isPro;
+  const showProBadge =
+    !subscriptionLoading &&
+    !isPro &&
+    !isTemperedDailyOpenToEveryone(new Date());
 
   if (!week) {
     const upcoming = temperedDailyProgram[0] ?? null;

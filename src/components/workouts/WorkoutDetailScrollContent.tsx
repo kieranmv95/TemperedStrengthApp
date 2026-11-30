@@ -228,12 +228,17 @@ function renderBlockBody(
   block: WorkoutBlockBase,
   zoneRanges: ZoneRange[] | null,
   load: BlockLoadContext,
-  timerConfig: GymTimerConfig | null
+  timerConfig: GymTimerConfig | null,
+  timerRequiresPro: boolean
 ) {
   return (
     <>
       {timerConfig ? (
-        <StartGymTimerButton config={timerConfig} size="compact" />
+        <StartGymTimerButton
+          config={timerConfig}
+          size="compact"
+          requiresPro={timerRequiresPro}
+        />
       ) : null}
       {block.mobilityFlow && (
         <ActionChip
@@ -307,7 +312,8 @@ function renderWorkoutBlock(
   onToggle: () => void,
   zoneRanges: ZoneRange[] | null,
   load: BlockLoadContext,
-  timerConfig: GymTimerConfig | null
+  timerConfig: GymTimerConfig | null,
+  timerRequiresPro: boolean
 ) {
   if (block.optional) {
     return (
@@ -319,7 +325,13 @@ function renderWorkoutBlock(
         accessory={<Badge label="Optional" tone="neutral" />}
         accessibilityLabel={`${block.name}, optional`}
       >
-        {renderBlockBody(block, zoneRanges, load, timerConfig)}
+        {renderBlockBody(
+          block,
+          zoneRanges,
+          load,
+          timerConfig,
+          timerRequiresPro
+        )}
       </Collapsible>
     );
   }
@@ -332,7 +344,13 @@ function renderWorkoutBlock(
         expanded={expanded}
         onToggle={onToggle}
       >
-        {renderBlockBody(block, zoneRanges, load, timerConfig)}
+        {renderBlockBody(
+          block,
+          zoneRanges,
+          load,
+          timerConfig,
+          timerRequiresPro
+        )}
       </Collapsible>
     );
   }
@@ -344,7 +362,7 @@ function renderWorkoutBlock(
         style={styles.blockName}
         accessibilityRole="header"
       />
-      {renderBlockBody(block, zoneRanges, load, timerConfig)}
+      {renderBlockBody(block, zoneRanges, load, timerConfig, timerRequiresPro)}
     </View>
   );
 }
@@ -639,7 +657,8 @@ export function WorkoutDetailScrollContent({
               () => toggleBlock(key),
               zoneRanges,
               load,
-              blockTimerConfig(block, workout.id, isTemperedDaily)
+              blockTimerConfig(block, workout.id, isTemperedDaily),
+              !isTemperedDaily
             );
           })}
         </>
@@ -662,7 +681,8 @@ export function WorkoutDetailScrollContent({
             () => toggleBlock(key),
             zoneRanges,
             load,
-            blockTimerConfig(block, workout.id, isTemperedDaily)
+            blockTimerConfig(block, workout.id, isTemperedDaily),
+            !isTemperedDaily
           );
         })
       ) : null}

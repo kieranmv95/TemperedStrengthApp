@@ -6,7 +6,6 @@ const path = require('path');
 const root = path.resolve(path.dirname(process.argv[1]), '..');
 const packageJsonPath = path.join(root, 'package.json');
 const appJsonPath = path.join(root, 'app.json');
-const patchNotesPath = path.join(root, 'app', 'patch-notes.tsx');
 
 const bumpType = (process.argv[2] || 'minor').toLowerCase();
 
@@ -43,7 +42,6 @@ function writeJson(filePath, value) {
 
 const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8'));
 const appJson = JSON.parse(fs.readFileSync(appJsonPath, 'utf8'));
-const patchNotesSource = fs.readFileSync(patchNotesPath, 'utf8');
 
 const currentVersion = packageJson.version;
 const nextVersion = bumpSemver(currentVersion, bumpType);
@@ -57,30 +55,8 @@ if (appJson.expo?.version !== currentVersion) {
 packageJson.version = nextVersion;
 appJson.expo.version = nextVersion;
 
-const patchNotesMarker = 'const PATCH_NOTES: PatchNote[] = [';
-const markerIndex = patchNotesSource.indexOf(patchNotesMarker);
-
-if (markerIndex === -1) {
-  console.error('Could not find PATCH_NOTES array in app/patch-notes.tsx');
-  process.exit(1);
-}
-
-const insertAt = markerIndex + patchNotesMarker.length;
-const newEntry = `
-  {
-    version: '${nextVersion}',
-    dateLabel: '',
-    notes: [''],
-  },`;
-
-const updatedPatchNotes =
-  patchNotesSource.slice(0, insertAt) +
-  newEntry +
-  patchNotesSource.slice(insertAt);
-
 writeJson(packageJsonPath, packageJson);
 writeJson(appJsonPath, appJson);
-fs.writeFileSync(patchNotesPath, updatedPatchNotes);
 
 console.log(`Bumped version ${currentVersion} → ${nextVersion} (${bumpType})`);
-console.log('Updated package.json, app.json, and app/patch-notes.tsx');
+console.log('Updated package.json and app.json');

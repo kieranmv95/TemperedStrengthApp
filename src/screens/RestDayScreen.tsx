@@ -19,6 +19,7 @@ import { useRoles } from '@/src/hooks/useRoles';
 import type { Program } from '@/src/types/program';
 import type { SingleWorkout } from '@/src/types/workouts';
 import { getRestDaySuggestionsForDay } from '@/src/utils/restDaySuggestions';
+import { isTemperedDailyOpenToEveryone } from '@/src/utils/temperedDailyAccess';
 import { getTemperedDailyToday } from '@/src/utils/temperedDaily';
 import {
   getFavoriteWorkouts,
@@ -136,7 +137,11 @@ export const RestDayScreen: React.FC<RestDayScreenProps> = ({
           <RestDayTemperedDailyCard
             workout={temperedWorkout}
             theme={temperedToday.week.theme}
-            showProBadge={!accessLoading && !isPro}
+            showProBadge={
+              !accessLoading &&
+              !isPro &&
+              !isTemperedDailyOpenToEveryone(new Date())
+            }
             onPress={() =>
               router.push(
                 `/workout/${temperedWorkout.id}?view_source=${TEMPERED_DAILY_VIEW_SOURCE}`

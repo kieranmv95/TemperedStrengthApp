@@ -18,6 +18,11 @@ type StartGymTimerButtonProps = {
   config: GymTimerConfig;
   label?: string;
   size?: 'regular' | 'compact';
+  /**
+   * Tempered Daily includes the block timer for every user. Other surfaces
+   * stay on Pro.
+   */
+  requiresPro?: boolean;
 };
 
 /** Contextual Start timer. Free users see a Pro badge and are sent to paywall. */
@@ -25,23 +30,25 @@ export function StartGymTimerButton({
   config,
   label = 'Start timer',
   size = 'regular',
+  requiresPro = true,
 }: StartGymTimerButtonProps) {
   const compact = size === 'compact';
   const { startGymTimer } = useGymTimer();
   const { isPro } = useSubscriptionContext();
+  const locked = requiresPro && !isPro;
 
   return (
     <Pressable
       style={[styles.btn, compact && styles.btnCompact]}
       onPress={() => {
-        if (!isPro) {
+        if (locked) {
           router.push('/paywall');
           return;
         }
         startGymTimer(config);
       }}
       accessibilityRole="button"
-      accessibilityLabel={isPro ? label : `${label}, Pro feature`}
+      accessibilityLabel={locked ? `${label}, Pro feature` : label}
     >
       <Ionicons
         name="timer-outline"
@@ -51,7 +58,7 @@ export function StartGymTimerButton({
       <Text style={[styles.label, compact && styles.labelCompact]}>
         {label}
       </Text>
-      {!isPro ? <Badge label="PRO" /> : null}
+      {locked ? <Badge label="PRO" /> : null}
     </Pressable>
   );
 }

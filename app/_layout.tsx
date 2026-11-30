@@ -209,10 +209,6 @@ export default function RootLayout() {
                             options={{ headerShown: false }}
                           />
                           <Stack.Screen
-                            name="patch-notes"
-                            options={{ headerShown: false }}
-                          />
-                          <Stack.Screen
                             name="dev/tokens"
                             options={{ headerShown: false }}
                           />

@@ -5,6 +5,7 @@ import {
   StandardLayout,
 } from '@/src/components/ds';
 import { CustomiseHomeSheet } from '@/src/components/home/CustomiseHomeSheet';
+import { HomeNotificationBanner } from '@/src/components/home/HomeNotificationBanner';
 import {
   HomeSection,
   HomeUpgradeStrip,
@@ -51,6 +52,7 @@ import {
   visibleHomeSectionIds,
   type HomeSectionPreference,
 } from '@/src/utils/homeLayout';
+import { isTemperedDailyOpenToEveryone } from '@/src/utils/temperedDailyAccess';
 import { getTemperedDailyToday } from '@/src/utils/temperedDaily';
 import { listRecentPersonalBestRows } from '@/src/utils/recentPersonalBests';
 import {
@@ -442,58 +444,10 @@ export default function HomeTabScreen() {
 
             {remoteNotification ? (
               <EnterOnMount index={nextEntrance()}>
-                <View
-                  style={[
-                    styles.notificationBanner,
-                    {
-                      backgroundColor: remoteNotification.bgColor,
-                      borderColor: remoteNotification.borderColor,
-                    },
-                  ]}
-                >
-                  {remoteNotification.title.length > 0 ? (
-                    <Text
-                      style={[
-                        styles.notificationBannerTitle,
-                        { color: remoteNotification.titleColor },
-                      ]}
-                      accessibilityRole="header"
-                    >
-                      {remoteNotification.title}
-                    </Text>
-                  ) : null}
-                  {remoteNotification.body.length > 0 ? (
-                    <Text
-                      style={[
-                        styles.notificationBannerBody,
-                        { color: remoteNotification.descriptionColor },
-                      ]}
-                    >
-                      {remoteNotification.body}
-                    </Text>
-                  ) : null}
-                  {remoteNotification.ctaText.length > 0 &&
-                  remoteNotification.ctaUrl.length > 0 ? (
-                    <Pressable
-                      style={[
-                        styles.notificationCta,
-                        { backgroundColor: remoteNotification.ctaColor },
-                      ]}
-                      onPress={() => openHomeCtaUrl(remoteNotification.ctaUrl)}
-                      accessibilityRole="button"
-                      accessibilityLabel={remoteNotification.ctaText}
-                    >
-                      <Text
-                        style={[
-                          styles.notificationCtaText,
-                          { color: remoteNotification.ctaTextColor },
-                        ]}
-                      >
-                        {remoteNotification.ctaText}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
+                <HomeNotificationBanner
+                  banner={remoteNotification}
+                  onPressCta={() => openHomeCtaUrl(remoteNotification.ctaUrl)}
+                />
               </EnterOnMount>
             ) : null}
 
@@ -532,7 +486,9 @@ export default function HomeTabScreen() {
                     temperedWorkout={temperedWorkout}
                     temperedComingSoon={temperedComingSoon}
                     date={now}
-                    showProBadge={showFreeStrip}
+                    showProBadge={
+                      showFreeStrip && !isTemperedDailyOpenToEveryone(now)
+                    }
                     onOpenDailyWorkout={(workoutId) =>
                       trackHomeLink(
                         'tempered_daily_workout',

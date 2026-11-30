@@ -1,10 +1,4 @@
-import {
-  color,
-  MIN_TARGET_SIZE,
-  radius,
-  space,
-  typography,
-} from '@/src/constants/tokens';
+import { color, radius, space, typography } from '@/src/constants/tokens';
 import { StyleSheet } from 'react-native';
 
 export const homeScreenStyles = StyleSheet.create({
@@ -73,31 +67,6 @@ export const homeScreenStyles = StyleSheet.create({
     ...typography.headline,
     color: color.textPrimary,
     flexShrink: 1,
-  },
-  /** Remote Sanity notification strip — background/border/colours come from CMS. */
-  notificationBanner: {
-    alignItems: 'flex-start',
-    borderRadius: radius.md,
-    borderWidth: 1,
-    padding: space.md,
-    gap: space.xs,
-  },
-  notificationBannerTitle: {
-    ...typography.headline,
-    width: '100%',
-  },
-  notificationBannerBody: {
-    ...typography.callout,
-    width: '100%',
-  },
-  notificationCta: {
-    minHeight: MIN_TARGET_SIZE,
-    justifyContent: 'center',
-    paddingHorizontal: space.md,
-    borderRadius: radius.pill,
-  },
-  notificationCtaText: {
-    ...typography.calloutStrong,
   },
   pbTitleRow: {
     flexDirection: 'row',

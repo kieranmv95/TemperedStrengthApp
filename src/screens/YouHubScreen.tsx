@@ -98,7 +98,7 @@ export function YouHubScreen() {
         <View style={styles.list}>
           <PressableCard
             onPress={() => router.push('/records/account')}
-            accessibilityLabel={`${greeting}. Account and settings. Weight units, program preferences, and patch notes.`}
+            accessibilityLabel={`${greeting}. Account and settings. Weight units, program preferences, and health connections.`}
             accessibilityHint="Opens account and settings"
           >
             <View style={styles.accountRow}>

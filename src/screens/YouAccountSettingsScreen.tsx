@@ -383,7 +383,11 @@ export function YouAccountSettingsScreen() {
         const shopCount = shopAds.length;
         const skillsCount = skills.length;
         const notificationNote =
-          notification !== null ? 'Notification loaded.' : 'No notification.';
+          notification === null
+            ? 'No notification.'
+            : notification.showOnFreeOnly
+              ? 'Notification loaded (free users only).'
+              : 'Notification loaded.';
         Alert.alert(
           'Sanity content refreshed',
           `${notificationNote} ${shopCount} ad${shopCount === 1 ? '' : 's'} in shop, ${skillsCount} skill${skillsCount === 1 ? '' : 's'}. Open Home, Hub, or Skills & Cues to preview.`
@@ -568,16 +572,6 @@ export function YouAccountSettingsScreen() {
               <SettingText
                 title="Health connections"
                 description={healthConnectionsDescription}
-              />
-            </PressableCard>
-
-            <PressableCard
-              onPress={() => router.push('/patch-notes')}
-              accessibilityLabel="Patch notes, see what’s new in the latest versions"
-            >
-              <SettingText
-                title="Patch notes"
-                description="See what’s new in the latest versions."
               />
             </PressableCard>
           </View>
