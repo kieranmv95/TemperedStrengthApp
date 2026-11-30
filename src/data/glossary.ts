@@ -131,7 +131,7 @@ export const glossary: GlossaryTerm[] = [
     id: 'term_019',
     term: 'Box',
     definition:
-      "Two meanings. A CrossFit gym is often called a box, because many of them started as a plain room with kit. For example: 'I will be at the box in 10 minutes'. It is also the plyo box you jump onto in a box jump. The sentence tells you which one.",
+      "Three meanings. A CrossFit gym is often called a box, because many of them started as a plain room with kit. For example: 'I will be at the box in 10 minutes'. It is also the plyo box you jump onto in a box jump. It is also a box squat, where you sit back to a box and stand back up, often at a tempo such as 2/2/2/2: 2 seconds down, 2 seconds at the bottom, 2 seconds up, and 2 seconds at the top. The sentence tells you which one.",
     category: 'General',
   },
   {
