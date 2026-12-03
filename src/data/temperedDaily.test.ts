@@ -193,16 +193,38 @@ describe('temperedDailyWorkouts', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('ids run td_008 through td_084 and each week lists its own seven days', () => {
-    const expected = Array.from({ length: 77 }, (_, index) => {
-      return `td_${String(index + 8).padStart(3, '0')}`;
-    });
+  it('ids follow the week order and each week lists its own seven days', () => {
+    const idRange = (first: number, last: number) =>
+      Array.from({ length: last - first + 1 }, (_, index) => {
+        return `td_${String(first + index).padStart(3, '0')}`;
+      });
+    // Engine ends 3 Jan, then S&C (td_085+), then Power (td_057+) from 1 Feb.
+    const expected = [
+      ...idRange(15, 49),
+      ...idRange(85, 112),
+      ...idRange(57, 84),
+    ];
+    const expectedWeekIds = [3, 4, 5, 6, 7, 13, 14, 15, 16, 9, 10, 11, 12].map(
+      (weekNumber) => `td_week_${String(weekNumber).padStart(3, '0')}`
+    );
     expect(temperedDailyWorkouts.map((w) => w.id)).toEqual(expected);
+    expect(temperedDailyProgram.map((week) => week.id)).toEqual(
+      expectedWeekIds
+    );
     temperedDailyProgram.forEach((week, index) => {
-      const weekNumber = index + 2;
-      expect(week.id).toBe(`td_week_${String(weekNumber).padStart(3, '0')}`);
       expect(week.days).toEqual(expected.slice(index * 7, index * 7 + 7));
     });
+  });
+
+  it('runs S&C across the January free window and Power from 1 February', () => {
+    const startByWeekId = Object.fromEntries(
+      temperedDailyProgram.map((week) => [week.id, week.weekStart])
+    );
+    expect(startByWeekId['td_week_007']).toBe('2026-12-28');
+    expect(startByWeekId['td_week_013']).toBe('2027-01-04');
+    expect(startByWeekId['td_week_016']).toBe('2027-01-25');
+    expect(startByWeekId['td_week_009']).toBe('2027-02-01');
+    expect(startByWeekId['td_week_012']).toBe('2027-02-22');
   });
 
   it('ties every load percentage to an exercise that exists', () => {
@@ -252,13 +274,15 @@ describe('temperedDailyWorkouts', () => {
 
   it('tags the Zone 2 block in both scales of every recovery session', () => {
     const recoveryIds = [
-      'td_014',
       'td_021',
       'td_028',
       'td_035',
       'td_042',
       'td_049',
-      'td_056',
+      'td_091',
+      'td_098',
+      'td_105',
+      'td_112',
       'td_063',
       'td_070',
       'td_077',
@@ -282,10 +306,10 @@ describe('temperedDailyWorkouts', () => {
   });
 
   it('uses the inline logSchema from the week file', () => {
-    const td008 = temperedDailyWorkouts.find((w) => w.id === 'td_008');
-    expect(td008?.logSchema).toEqual({
+    const td085 = temperedDailyWorkouts.find((w) => w.id === 'td_085');
+    expect(td085?.logSchema).toEqual({
       kind: 'amrap',
-      timeCapMinutes: 14,
+      timeCapMinutes: 12,
       roundsLabel: 'Rounds',
       extraRepsLabel: 'Extra reps',
     });

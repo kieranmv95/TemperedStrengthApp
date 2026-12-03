@@ -844,9 +844,9 @@ export const temperedDailyWeek07Program: TemperedDailyWeek = {
   theme: 'Metabolic Conditioning',
   phase: 'Intensification',
   description:
-    'Less volume, more speed. Every WOD is shorter this week, but the efforts are harder and the rest is longer. Treat the work intervals as close to flat out and use every second of rest. Strength drops to heavy triples to keep you sharp without adding fatigue. Sleep well and eat well, next week you test. Short on time? Prioritise Monday, Wednesday and Friday.',
+    'Less volume, more speed. Every WOD is shorter this week, but the efforts are harder and the rest is longer. Treat the work intervals as close to flat out and use every second of rest. Strength drops to heavy triples to keep you sharp without adding fatigue. This is the last week of Engine, so sleep well and eat well, a new block starts next Monday. Short on time? Prioritise Monday, Wednesday and Friday.',
   primaryFocus: 'Conditioning',
   otherFocuses: ['Full Body', 'Lower Body'],
-  nextWeekFocus: 'Engine – Test',
+  nextWeekFocus: 'S&C – Discovery',
   days: ['td_043', 'td_044', 'td_045', 'td_046', 'td_047', 'td_048', 'td_049'],
 };

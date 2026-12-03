@@ -5,7 +5,7 @@ import type {
 } from '@/src/types/workouts';
 
 /* -------------------------------------------------------------------------- */
-/*  TEMPERED DAILY — Block 3: Power — Week 12: Power – Test                   */
+/*  TEMPERED DAILY — Block 4: Power — Week 12: Power – Test                   */
 /* -------------------------------------------------------------------------- */
 /*
  * Conventions for every Tempered Daily workout:
@@ -938,7 +938,7 @@ export const temperedDailyWeek12: StandaloneWorkoutSource[] = [
 
 export const temperedDailyWeek12Program: TemperedDailyWeek = {
   id: 'td_week_012',
-  weekStart: '2027-02-01',
+  weekStart: '2027-02-22',
   blockName: 'Power',
   theme: 'Explosive Strength',
   phase: 'Test',

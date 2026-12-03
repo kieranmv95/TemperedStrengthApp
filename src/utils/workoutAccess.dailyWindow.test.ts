@@ -9,7 +9,7 @@ import { canAccessWorkout } from '@/src/utils/workoutAccess';
 
 describe('Tempered Daily free-access window', () => {
   const access = { isPro: false, roles: [] as string[] };
-  const daily = { id: 'td_011', isPremium: true };
+  const daily = { id: 'td_085', isPremium: true };
 
   it('unlocks Daily for everyone on the start and end dates', () => {
     expect(
@@ -26,6 +26,16 @@ describe('Tempered Daily free-access window', () => {
     ).toBe(false);
     expect(
       canAccessWorkout(daily, access, new Date(2026, 11, 8, 0, 0, 0))
+    ).toBe(false);
+  });
+
+  it('leaves retired Daily sessions in the Pro library locked', () => {
+    expect(
+      canAccessWorkout(
+        { id: 'td_009', isPremium: true },
+        access,
+        new Date(2026, 11, 3, 12, 0, 0)
+      )
     ).toBe(false);
   });
 

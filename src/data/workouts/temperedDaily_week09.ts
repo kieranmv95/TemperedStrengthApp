@@ -5,7 +5,7 @@ import type {
 } from '@/src/types/workouts';
 
 /* -------------------------------------------------------------------------- */
-/*  TEMPERED DAILY — Block 3: Power — Week 9: Power – Discovery               */
+/*  TEMPERED DAILY — Block 4: Power — Week 9: Power – Discovery               */
 /* -------------------------------------------------------------------------- */
 /*
  * Conventions for every Tempered Daily workout:
@@ -524,7 +524,7 @@ const td060: StandaloneWorkoutSource = {
   description:
     'Low-volume box jump overs and light dumbbell snatches, then a short slam-and-sprint finisher. Athletic and fun — keep contacts clean.',
   estimatedTime: 45,
-  disciplines: ['Metcon', 'Olympic Lifting'],
+  disciplines: ['Metcon'],
   bodyFocus: ['Full Body'],
   format: 'Intervals',
   levels: ['Intermediate', 'Advanced'],
@@ -1007,7 +1007,7 @@ export const temperedDailyWeek09: StandaloneWorkoutSource[] = [
 
 export const temperedDailyWeek09Program: TemperedDailyWeek = {
   id: 'td_week_009',
-  weekStart: '2027-01-11',
+  weekStart: '2027-02-01',
   blockName: 'Power',
   theme: 'Explosive Strength',
   phase: 'Discovery',

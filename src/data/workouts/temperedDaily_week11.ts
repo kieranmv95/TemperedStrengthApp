@@ -5,7 +5,7 @@ import type {
 } from '@/src/types/workouts';
 
 /* -------------------------------------------------------------------------- */
-/*  TEMPERED DAILY — Block 3: Power — Week 11: Power – Intensification        */
+/*  TEMPERED DAILY — Block 4: Power — Week 11: Power – Intensification        */
 /* -------------------------------------------------------------------------- */
 /*
  * Conventions for every Tempered Daily workout:
@@ -532,7 +532,7 @@ const td074: StandaloneWorkoutSource = {
   description:
     'A short, light athletic session. Few box jump overs, a few dumbbell snatches and a slam-and-sprint finisher. Keep the legs fresh for Friday.',
   estimatedTime: 40,
-  disciplines: ['Metcon', 'Olympic Lifting'],
+  disciplines: ['Metcon'],
   bodyFocus: ['Full Body'],
   format: 'Intervals',
   levels: ['Intermediate', 'Advanced'],
@@ -1027,7 +1027,7 @@ export const temperedDailyWeek11: StandaloneWorkoutSource[] = [
 
 export const temperedDailyWeek11Program: TemperedDailyWeek = {
   id: 'td_week_011',
-  weekStart: '2027-01-25',
+  weekStart: '2027-02-15',
   blockName: 'Power',
   theme: 'Explosive Strength',
   phase: 'Intensification',

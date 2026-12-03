@@ -22,8 +22,8 @@ function scaleNames(workout: SingleWorkout): string[] {
 
 describe('workout metadata rules', () => {
   it('covers the whole library and Tempered Daily', () => {
-    expect(allStandaloneWorkouts.length).toBe(177);
-    expect(temperedDailyWorkouts.length).toBe(77);
+    expect(allStandaloneWorkouts.length).toBe(181);
+    expect(temperedDailyWorkouts.length).toBe(91);
   });
 
   it.each(everyWorkout.map((w) => [w.id, w] as const))(

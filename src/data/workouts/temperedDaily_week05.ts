@@ -22,7 +22,7 @@ import type {
  * Engine block: the progression lives in the WOD, not the Strength block.
  * Strength is maintenance only (3x5 @ 70% this week). Discovery week sets
  * controlled RPE 8 paces on the row (Mon), bike and ski (Wed) and run (Fri),
- * which are tested properly in the Test week.
+ * which the next two weeks build on.
  */
 
 /* ------------------------------ Shared blocks ----------------------------- */
@@ -914,7 +914,7 @@ export const temperedDailyWeek05Program: TemperedDailyWeek = {
   theme: 'Metabolic Conditioning',
   phase: 'Discovery',
   description:
-    'Welcome to Engine. Four weeks to build a bigger, more repeatable gas tank. This week is about finding your paces. Monday on the rower, Wednesday on the bike and ski, Friday on your feet. Work at RPE 8, hard but repeatable, and write your splits and calories down. Strength stays in, but light, so the conditioning can do the work. Short on time? Prioritise Monday, Wednesday and Friday.',
+    'Welcome to Engine. Three weeks to build a bigger, more repeatable gas tank. This week is about finding your paces. Monday on the rower, Wednesday on the bike and ski, Friday on your feet. Work at RPE 8, hard but repeatable, and write your splits and calories down. Strength stays in, but light, so the conditioning can do the work. Short on time? Prioritise Monday, Wednesday and Friday.',
   primaryFocus: 'Conditioning',
   otherFocuses: ['Full Body', 'Lower Body'],
   nextWeekFocus: 'Engine – Accumulation',

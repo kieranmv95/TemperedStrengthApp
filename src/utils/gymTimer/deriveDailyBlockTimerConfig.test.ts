@@ -39,30 +39,33 @@ const UNTIMED_WOD_NAMES = [
 
 describe('isTemperedDailyWorkoutId', () => {
   it('matches daily ids only', () => {
-    expect(isTemperedDailyWorkoutId('td_011')).toBe(true);
+    expect(isTemperedDailyWorkoutId('td_085')).toBe(true);
     expect(isTemperedDailyWorkoutId('murph')).toBe(false);
   });
 });
 
 describe('deriveDailyBlockTimerConfig', () => {
-  it('gives Overhead Speed a 12 x 1 min clock on strength and 5 x 5 min on the WOD', () => {
+  it('gives Spark Plug a 10 x 1 min clock on strength', () => {
+    expect(
+      deriveDailyBlockTimerConfig(
+        findBlock('td_032', 'RX', 'Strength: Power Clean EMOM'),
+        'td_032'
+      )
+    ).toEqual({
+      v: 1,
+      name: 'Strength: Power Clean EMOM',
+      source: { kind: 'tempered_daily', workoutId: 'td_032' },
+      type: 'EMOM',
+      config: { rounds: 10, intervalSec: 60 },
+    });
+  });
+
+  it('gives Round and Round 5 x 5 min intervals on the WOD in both scales', () => {
     for (const scale of ['RX', 'Scaled']) {
       expect(
         deriveDailyBlockTimerConfig(
-          findBlock('td_011', scale, 'Strength: Snatch Technique EMOM 12'),
-          'td_011'
-        )
-      ).toEqual({
-        v: 1,
-        name: 'Strength: Snatch Technique EMOM 12',
-        source: { kind: 'tempered_daily', workoutId: 'td_011' },
-        type: 'EMOM',
-        config: { rounds: 12, intervalSec: 60 },
-      });
-      expect(
-        deriveDailyBlockTimerConfig(
-          findBlock('td_011', scale, 'WOD: 5 x 5 Min Intervals'),
-          'td_011'
+          findBlock('td_095', scale, 'WOD: 5 x 5 Min Intervals'),
+          'td_095'
         )
       ).toMatchObject({
         type: 'EMOM',
@@ -115,10 +118,13 @@ describe('deriveDailyBlockTimerConfig', () => {
 
   it('uses the stated cap for for-time blocks and none for tests', () => {
     expect(
-      deriveDailyBlockTimerConfig(findBlock('td_012', 'RX', 'WOD: 3 Rounds'))
-    ).toMatchObject({ type: 'FOR_TIME', config: { capSec: 1440 } });
+      deriveDailyBlockTimerConfig(findBlock('td_089', 'RX', 'WOD: 3 Rounds'))
+    ).toMatchObject({ type: 'FOR_TIME', config: { capSec: 960 } });
     expect(
-      deriveDailyBlockTimerConfig(findBlock('td_050', 'RX', 'Row Test'))
+      deriveDailyBlockTimerConfig({
+        name: 'WOD: 2k Row Test',
+        instructions: 'Row 2000m as fast as you can.',
+      })
     ).toMatchObject({ type: 'FOR_TIME', config: {} });
   });
 
@@ -138,7 +144,7 @@ describe('deriveDailyBlockTimerConfig', () => {
     ).toBeNull();
     expect(
       deriveDailyBlockTimerConfig(
-        findBlock('td_008', 'RX', 'Strength: Back Squat 5x5')
+        findBlock('td_092', 'RX', 'Strength: Back Squat 5x5')
       )
     ).toBeNull();
   });

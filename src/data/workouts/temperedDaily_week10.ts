@@ -5,7 +5,7 @@ import type {
 } from '@/src/types/workouts';
 
 /* -------------------------------------------------------------------------- */
-/*  TEMPERED DAILY — Block 3: Power — Week 10: Power – Accumulation           */
+/*  TEMPERED DAILY — Block 4: Power — Week 10: Power – Accumulation           */
 /* -------------------------------------------------------------------------- */
 /*
  * Conventions for every Tempered Daily workout:
@@ -532,7 +532,7 @@ const td067: StandaloneWorkoutSource = {
   description:
     'Box jump overs and light dumbbell snatches with an extra round, then a slam-and-sprint finisher. Athletic and fun — keep contacts clean.',
   estimatedTime: 50,
-  disciplines: ['Metcon', 'Olympic Lifting'],
+  disciplines: ['Metcon'],
   bodyFocus: ['Full Body'],
   format: 'Intervals',
   levels: ['Intermediate', 'Advanced'],
@@ -1030,7 +1030,7 @@ export const temperedDailyWeek10: StandaloneWorkoutSource[] = [
 
 export const temperedDailyWeek10Program: TemperedDailyWeek = {
   id: 'td_week_010',
-  weekStart: '2027-01-18',
+  weekStart: '2027-02-08',
   blockName: 'Power',
   theme: 'Explosive Strength',
   phase: 'Accumulation',
