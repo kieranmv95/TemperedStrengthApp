@@ -114,6 +114,33 @@ describe('long distances', () => {
   });
 });
 
+describe('swim distances', () => {
+  const swim = CONDITIONING_ACTIVITIES.find(
+    (activity) => activity.id === 'swim'
+  );
+
+  it('lists the pool distances including 1k and metric mile', () => {
+    expect(swim?.distances.map((distance) => distance.label)).toEqual([
+      '50 m',
+      '100 m',
+      '200 m',
+      '400 m',
+      '800 m',
+      '1,000 m',
+      '1,500 m',
+      '1,600 m',
+    ]);
+  });
+
+  it('derives pace per 100 m', () => {
+    expect(swim).toBeDefined();
+    if (!swim) {
+      return;
+    }
+    expect(formatConditioningPace(480_000, 400, swim)).toBe('2:00/100m');
+  });
+});
+
 describe('triathlon races', () => {
   it('lists the standard formats', () => {
     const triathlon = CONDITIONING_ACTIVITIES.find(

@@ -1,5 +1,5 @@
 export type ConditioningActivityId =
-  'run' | 'row' | 'ski_erg' | 'bike_erg' | 'triathlon';
+  'run' | 'row' | 'ski_erg' | 'bike_erg' | 'swim' | 'triathlon';
 
 export type ConditioningDistance = {
   distanceM: number;
@@ -88,6 +88,17 @@ const BIKE_DISTANCES: ConditioningDistance[] = [
   ...LONG_DISTANCES,
 ];
 
+const SWIM_DISTANCES: ConditioningDistance[] = [
+  { distanceM: 50, label: '50 m' },
+  { distanceM: 100, label: '100 m' },
+  { distanceM: 200, label: '200 m' },
+  { distanceM: 400, label: '400 m' },
+  { distanceM: 800, label: '800 m' },
+  { distanceM: 1000, label: '1,000 m' },
+  { distanceM: 1500, label: '1,500 m' },
+  { distanceM: 1600, label: '1,600 m' },
+];
+
 export const CONDITIONING_ACTIVITIES: ConditioningActivity[] = [
   {
     id: 'run',
@@ -124,6 +135,15 @@ export const CONDITIONING_ACTIVITIES: ConditioningActivity[] = [
     paceUnit: '/km',
     defaultDistanceM: 4000,
     distances: BIKE_DISTANCES,
+  },
+  {
+    id: 'swim',
+    name: 'Swim',
+    equipment: 'Pool',
+    pacePerM: 100,
+    paceUnit: '/100m',
+    defaultDistanceM: 400,
+    distances: SWIM_DISTANCES,
   },
   {
     id: 'triathlon',
