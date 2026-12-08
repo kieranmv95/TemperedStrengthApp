@@ -48,6 +48,7 @@ import {
 import { BlockLoadBasis } from './BlockLoadBasis';
 import { BlockLoadPbPrompt } from './BlockLoadPbPrompt';
 import { LoadPercentText } from './LoadPercentText';
+import { LogPersonalBestModal } from './LogPersonalBestModal';
 import { workoutDetailStyles as styles } from './workoutDetailStyles';
 import {
   levelsLabel,
@@ -231,7 +232,7 @@ function renderBlockBody(
   load: BlockLoadContext,
   timerConfig: GymTimerConfig | null,
   timerRequiresPro: boolean,
-  showLogNewPb: boolean
+  onLogNewPb: ((exerciseId: number) => void) | null
 ) {
   const loadExerciseId = block.loadExerciseId;
   const logPbExerciseName =
@@ -309,16 +310,14 @@ function renderBlockBody(
           )}
         </View>
       )}
-      {showLogNewPb && typeof loadExerciseId === 'number' ? (
+      {onLogNewPb && typeof loadExerciseId === 'number' ? (
         <ActionChip
           label="Log new PB"
           icon="trophy-outline"
           tone="gold"
-          onPress={() => {
-            router.push(`/records/${loadExerciseId}`);
-          }}
+          onPress={() => onLogNewPb(loadExerciseId)}
           accessibilityLabel={`Log new personal best for ${logPbExerciseName}`}
-          accessibilityHint="Opens personal bests for this lift"
+          accessibilityHint="Opens a form to log a personal best for this lift"
         />
       ) : null}
     </>
@@ -334,7 +333,7 @@ function renderWorkoutBlock(
   load: BlockLoadContext,
   timerConfig: GymTimerConfig | null,
   timerRequiresPro: boolean,
-  showLogNewPb: boolean
+  onLogNewPb: ((exerciseId: number) => void) | null
 ) {
   if (block.optional) {
     return (
@@ -352,7 +351,7 @@ function renderWorkoutBlock(
           load,
           timerConfig,
           timerRequiresPro,
-          showLogNewPb
+          onLogNewPb
         )}
       </Collapsible>
     );
@@ -372,7 +371,7 @@ function renderWorkoutBlock(
           load,
           timerConfig,
           timerRequiresPro,
-          showLogNewPb
+          onLogNewPb
         )}
       </Collapsible>
     );
@@ -391,7 +390,7 @@ function renderWorkoutBlock(
         load,
         timerConfig,
         timerRequiresPro,
-        showLogNewPb
+        onLogNewPb
       )}
     </View>
   );
@@ -420,12 +419,22 @@ export function WorkoutDetailScrollContent({
   const [oneRmOverrides, setOneRmOverrides] = useState<Record<number, number>>(
     {}
   );
+  /** Exercise id for the in-place Log new PB modal; null when closed. */
+  const [logPbExerciseId, setLogPbExerciseId] = useState<number | null>(null);
   // Call the reload directly. Bumping a counter only so a focus-effect
   // callback changes is dropped by the React compiler, which left the
   // button on "Saving…" until the next focus.
   const handlePbSaved = useCallback(() => {
     return refreshPersonalBests();
   }, [refreshPersonalBests]);
+
+  const handleOpenLogNewPb = useCallback((exerciseId: number) => {
+    setLogPbExerciseId(exerciseId);
+  }, []);
+
+  const handleDismissLogNewPb = useCallback(() => {
+    setLogPbExerciseId(null);
+  }, []);
 
   const handleOneRmOverride = useCallback(
     (exerciseId: number, oneRmKg: number) => {
@@ -507,6 +516,7 @@ export function WorkoutDetailScrollContent({
 
   const collabCtaLabel = collab?.linkCopy ? collab.linkCopy : 'Find out more';
   const isTemperedDaily = isTemperedDailyWorkoutId(workout.id);
+  const onLogNewPb = isTemperedDaily ? handleOpenLogNewPb : null;
   /** Daily sessions have several timed blocks, so each block carries its own timer. */
   const timerConfig = useMemo(
     () => (isTemperedDaily ? null : resolveWorkoutTimerConfig(workout)),
@@ -514,163 +524,197 @@ export function WorkoutDetailScrollContent({
   );
 
   return (
-    <ScrollView
-      style={styles.detailContent}
-      contentContainerStyle={styles.detailContentContainer}
-    >
-      <View style={styles.detailMetaRow}>
-        <View style={styles.detailCategory}>
-          <Ionicons
-            name={primaryDisciplineIcon(workout)}
-            size={14}
-            color={color.gold}
-          />
-          <Text style={styles.detailCategoryText}>
-            {workout.disciplines[0]}
-          </Text>
+    <>
+      <ScrollView
+        style={styles.detailContent}
+        contentContainerStyle={styles.detailContentContainer}
+      >
+        <View style={styles.detailMetaRow}>
+          <View style={styles.detailCategory}>
+            <Ionicons
+              name={primaryDisciplineIcon(workout)}
+              size={14}
+              color={color.gold}
+            />
+            <Text style={styles.detailCategoryText}>
+              {workout.disciplines[0]}
+            </Text>
+          </View>
+          {workout.special ? (
+            <Badge label={workout.special} tone="neutral" />
+          ) : null}
+          <View
+            style={styles.detailMetaItem}
+            accessible
+            accessibilityLabel={`${workout.estimatedTime} minutes`}
+          >
+            <Ionicons
+              name="time-outline"
+              size={16}
+              color={color.textSecondary}
+            />
+            <Text style={styles.detailMetaText}>
+              {workout.estimatedTime} min
+            </Text>
+          </View>
+          <Badge label={levelsLabel(workout.levels)} tone="neutral" />
         </View>
-        {workout.special ? (
-          <Badge label={workout.special} tone="neutral" />
-        ) : null}
-        <View
-          style={styles.detailMetaItem}
-          accessible
-          accessibilityLabel={`${workout.estimatedTime} minutes`}
-        >
-          <Ionicons name="time-outline" size={16} color={color.textSecondary} />
-          <Text style={styles.detailMetaText}>{workout.estimatedTime} min</Text>
-        </View>
-        <Badge label={levelsLabel(workout.levels)} tone="neutral" />
-      </View>
 
-      <GlossaryText
-        text={workout.description}
-        style={styles.detailDescription}
-      />
+        <GlossaryText
+          text={workout.description}
+          style={styles.detailDescription}
+        />
 
-      {timerConfig ? <StartGymTimerButton config={timerConfig} /> : null}
+        {timerConfig ? <StartGymTimerButton config={timerConfig} /> : null}
 
-      {collab ? (
-        <PressableCard
-          variant="promo"
-          accentColor={collab.linkAndBorderColor}
-          surfaceColor={collab.bgColor}
-          showChevron={false}
-          onPress={handleCollabPress}
-          accessibilityLabel={`In collaboration with ${collab.name}. ${collabCtaLabel}.`}
-          accessibilityHint={collab.link ? 'Opens in your browser' : undefined}
-        >
-          <View style={styles.collabHeaderRow}>
-            {collab.image ? (
-              <Image source={collab.image} style={styles.collabImage} />
-            ) : null}
-            <View style={styles.collabHeaderText}>
-              <Text
+        {collab ? (
+          <PressableCard
+            variant="promo"
+            accentColor={collab.linkAndBorderColor}
+            surfaceColor={collab.bgColor}
+            showChevron={false}
+            onPress={handleCollabPress}
+            accessibilityLabel={`In collaboration with ${collab.name}. ${collabCtaLabel}.`}
+            accessibilityHint={
+              collab.link ? 'Opens in your browser' : undefined
+            }
+          >
+            <View style={styles.collabHeaderRow}>
+              {collab.image ? (
+                <Image source={collab.image} style={styles.collabImage} />
+              ) : null}
+              <View style={styles.collabHeaderText}>
+                <Text
+                  style={[
+                    styles.collabLabel,
+                    collab.inColabWithColor
+                      ? { color: collab.inColabWithColor }
+                      : null,
+                  ]}
+                >
+                  In collaboration with
+                </Text>
+                <Text
+                  style={[
+                    styles.collabName,
+                    collab.nameColor ? { color: collab.nameColor } : null,
+                  ]}
+                >
+                  {collab.name}
+                </Text>
+              </View>
+            </View>
+            {collab.description ? (
+              <GlossaryText
+                text={collab.description}
                 style={[
-                  styles.collabLabel,
-                  collab.inColabWithColor
-                    ? { color: collab.inColabWithColor }
+                  styles.collabDescription,
+                  collab.descriptionColor
+                    ? { color: collab.descriptionColor }
                     : null,
                 ]}
-              >
-                In collaboration with
-              </Text>
+              />
+            ) : null}
+            <View style={styles.collabCtaRow}>
+              <Ionicons
+                name="open-outline"
+                size={16}
+                color={collab.nameColor ?? color.gold}
+              />
               <Text
                 style={[
-                  styles.collabName,
+                  styles.collabCtaText,
                   collab.nameColor ? { color: collab.nameColor } : null,
                 ]}
               >
-                {collab.name}
+                {collabCtaLabel}
               </Text>
             </View>
-          </View>
-          {collab.description ? (
-            <GlossaryText
-              text={collab.description}
-              style={[
-                styles.collabDescription,
-                collab.descriptionColor
-                  ? { color: collab.descriptionColor }
-                  : null,
-              ]}
-            />
-          ) : null}
-          <View style={styles.collabCtaRow}>
-            <Ionicons
-              name="open-outline"
-              size={16}
-              color={collab.nameColor ?? color.gold}
-            />
-            <Text
-              style={[
-                styles.collabCtaText,
-                collab.nameColor ? { color: collab.nameColor } : null,
-              ]}
-            >
-              {collabCtaLabel}
-            </Text>
-          </View>
-        </PressableCard>
-      ) : null}
+          </PressableCard>
+        ) : null}
 
-      {visibleTags.length > 0 ? (
-        <View style={styles.tagsRow}>
-          {visibleTags.map((tag, index) => (
-            <Tag key={`${index}-${tag}`} label={tag} />
-          ))}
-        </View>
-      ) : null}
+        {visibleTags.length > 0 ? (
+          <View style={styles.tagsRow}>
+            {visibleTags.map((tag, index) => (
+              <Tag key={`${index}-${tag}`} label={tag} />
+            ))}
+          </View>
+        ) : null}
 
-      {scaledBlocks ? (
-        <>
-          <View style={styles.scaleSection}>
-            <SectionHeader title="Scalings" />
-            <View
-              style={styles.scaleSegmentTrack}
-              accessibilityRole="radiogroup"
-            >
-              <ScrollView
-                horizontal
-                nestedScrollEnabled
-                directionalLockEnabled
-                alwaysBounceHorizontal={false}
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.scaleSegmentRow}
+        {scaledBlocks ? (
+          <>
+            <View style={styles.scaleSection}>
+              <SectionHeader title="Scalings" />
+              <View
+                style={styles.scaleSegmentTrack}
+                accessibilityRole="radiogroup"
               >
-                {scaledBlocks.all.map((s, i) => {
-                  const isActive = i === scaledBlocks.safeIndex;
-                  return (
-                    <Pressable
-                      key={`${i}-${s.scale}`}
-                      style={({ pressed }) => [
-                        styles.scaleSegment,
-                        pressed && !isActive && styles.scaleSegmentPressed,
-                        isActive && styles.scaleSegmentActive,
-                      ]}
-                      onPress={() => setSelectedScaleIndex(i)}
-                      accessibilityRole="radio"
-                      accessibilityLabel={`${s.scale} scaling`}
-                      accessibilityState={{ checked: isActive }}
-                    >
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.scaleSegmentText,
-                          isActive && styles.scaleSegmentTextActive,
+                <ScrollView
+                  horizontal
+                  nestedScrollEnabled
+                  directionalLockEnabled
+                  alwaysBounceHorizontal={false}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.scaleSegmentRow}
+                >
+                  {scaledBlocks.all.map((s, i) => {
+                    const isActive = i === scaledBlocks.safeIndex;
+                    return (
+                      <Pressable
+                        key={`${i}-${s.scale}`}
+                        style={({ pressed }) => [
+                          styles.scaleSegment,
+                          pressed && !isActive && styles.scaleSegmentPressed,
+                          isActive && styles.scaleSegmentActive,
                         ]}
+                        onPress={() => setSelectedScaleIndex(i)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={`${s.scale} scaling`}
+                        accessibilityState={{ checked: isActive }}
                       >
-                        {s.scale}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.scaleSegmentText,
+                            isActive && styles.scaleSegmentTextActive,
+                          ]}
+                        >
+                          {s.scale}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
             </View>
-          </View>
 
-          {scaledBlocks.selected.blocks.map((block, blockIndex) => {
-            const key = `${workout.id}-scale-${scaledBlocks.safeIndex}-block-${blockIndex}`;
+            {scaledBlocks.selected.blocks.map((block, blockIndex) => {
+              const key = `${workout.id}-scale-${scaledBlocks.safeIndex}-block-${blockIndex}`;
+              const load = resolveBlockLoadContext(
+                block,
+                pbStore,
+                weightUnit,
+                oneRmOverrides,
+                handlePbSaved,
+                handleOneRmOverride,
+                handleResetOneRmOverride
+              );
+              return renderWorkoutBlock(
+                block,
+                key,
+                isBlockExpanded(key),
+                () => toggleBlock(key),
+                zoneRanges,
+                load,
+                blockTimerConfig(block, workout.id, isTemperedDaily),
+                !isTemperedDaily,
+                onLogNewPb
+              );
+            })}
+          </>
+        ) : flatBlocks ? (
+          flatBlocks.map((block, blockIndex) => {
+            const key = `${workout.id}-block-${blockIndex}`;
             const load = resolveBlockLoadContext(
               block,
               pbStore,
@@ -689,37 +733,21 @@ export function WorkoutDetailScrollContent({
               load,
               blockTimerConfig(block, workout.id, isTemperedDaily),
               !isTemperedDaily,
-              isTemperedDaily
+              onLogNewPb
             );
-          })}
-        </>
-      ) : flatBlocks ? (
-        flatBlocks.map((block, blockIndex) => {
-          const key = `${workout.id}-block-${blockIndex}`;
-          const load = resolveBlockLoadContext(
-            block,
-            pbStore,
-            weightUnit,
-            oneRmOverrides,
-            handlePbSaved,
-            handleOneRmOverride,
-            handleResetOneRmOverride
-          );
-          return renderWorkoutBlock(
-            block,
-            key,
-            isBlockExpanded(key),
-            () => toggleBlock(key),
-            zoneRanges,
-            load,
-            blockTimerConfig(block, workout.id, isTemperedDaily),
-            !isTemperedDaily,
-            isTemperedDaily
-          );
-        })
-      ) : null}
+          })
+        ) : null}
 
-      <StandaloneWorkoutLogPanel workout={workout} />
-    </ScrollView>
+        <StandaloneWorkoutLogPanel workout={workout} />
+      </ScrollView>
+      {logPbExerciseId !== null ? (
+        <LogPersonalBestModal
+          key={logPbExerciseId}
+          exerciseId={logPbExerciseId}
+          onDismiss={handleDismissLogNewPb}
+          onSaved={handlePbSaved}
+        />
+      ) : null}
+    </>
   );
 }
