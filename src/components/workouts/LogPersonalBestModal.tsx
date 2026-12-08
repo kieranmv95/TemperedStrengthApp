@@ -51,7 +51,7 @@ export function LogPersonalBestModal({
   const exercise = getExerciseById(exerciseId);
   const exerciseName = exercise?.name ?? 'this lift';
 
-  const [selectedTier, setSelectedTier] = useState<RepMax>(5);
+  const [selectedTier, setSelectedTier] = useState<RepMax>(1);
   const [weightInput, setWeightInput] = useState('');
   const [logDate, setLogDate] = useState(() => new Date());
   const [saving, setSaving] = useState(false);
