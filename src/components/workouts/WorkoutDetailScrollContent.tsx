@@ -11,6 +11,7 @@ import { StartGymTimerButton } from '@/src/components/gymTimer/StartGymTimerButt
 import { StandaloneWorkoutLogPanel } from '@/src/components/StandaloneWorkoutLogPanel';
 import { HeartRateZoneChip } from '@/src/components/zones/HeartRateZoneChip';
 import { color } from '@/src/constants/tokens';
+import { getExerciseById } from '@/src/data/exercises';
 import { usePersonalBestsStore } from '@/src/hooks/usePersonalBestsStore';
 import { useWeightUnit } from '@/src/hooks/useWeightUnit';
 import type { GymTimerConfig } from '@/src/types/gymTimer';
@@ -229,8 +230,15 @@ function renderBlockBody(
   zoneRanges: ZoneRange[] | null,
   load: BlockLoadContext,
   timerConfig: GymTimerConfig | null,
-  timerRequiresPro: boolean
+  timerRequiresPro: boolean,
+  showLogNewPb: boolean
 ) {
+  const loadExerciseId = block.loadExerciseId;
+  const logPbExerciseName =
+    typeof loadExerciseId === 'number'
+      ? (getExerciseById(loadExerciseId)?.name ?? 'this lift')
+      : null;
+
   return (
     <>
       {timerConfig ? (
@@ -301,6 +309,18 @@ function renderBlockBody(
           )}
         </View>
       )}
+      {showLogNewPb && typeof loadExerciseId === 'number' ? (
+        <ActionChip
+          label="Log new PB"
+          icon="trophy-outline"
+          tone="gold"
+          onPress={() => {
+            router.push(`/records/${loadExerciseId}`);
+          }}
+          accessibilityLabel={`Log new personal best for ${logPbExerciseName}`}
+          accessibilityHint="Opens personal bests for this lift"
+        />
+      ) : null}
     </>
   );
 }
@@ -313,7 +333,8 @@ function renderWorkoutBlock(
   zoneRanges: ZoneRange[] | null,
   load: BlockLoadContext,
   timerConfig: GymTimerConfig | null,
-  timerRequiresPro: boolean
+  timerRequiresPro: boolean,
+  showLogNewPb: boolean
 ) {
   if (block.optional) {
     return (
@@ -330,7 +351,8 @@ function renderWorkoutBlock(
           zoneRanges,
           load,
           timerConfig,
-          timerRequiresPro
+          timerRequiresPro,
+          showLogNewPb
         )}
       </Collapsible>
     );
@@ -349,7 +371,8 @@ function renderWorkoutBlock(
           zoneRanges,
           load,
           timerConfig,
-          timerRequiresPro
+          timerRequiresPro,
+          showLogNewPb
         )}
       </Collapsible>
     );
@@ -362,7 +385,14 @@ function renderWorkoutBlock(
         style={styles.blockName}
         accessibilityRole="header"
       />
-      {renderBlockBody(block, zoneRanges, load, timerConfig, timerRequiresPro)}
+      {renderBlockBody(
+        block,
+        zoneRanges,
+        load,
+        timerConfig,
+        timerRequiresPro,
+        showLogNewPb
+      )}
     </View>
   );
 }
@@ -658,7 +688,8 @@ export function WorkoutDetailScrollContent({
               zoneRanges,
               load,
               blockTimerConfig(block, workout.id, isTemperedDaily),
-              !isTemperedDaily
+              !isTemperedDaily,
+              isTemperedDaily
             );
           })}
         </>
@@ -682,7 +713,8 @@ export function WorkoutDetailScrollContent({
             zoneRanges,
             load,
             blockTimerConfig(block, workout.id, isTemperedDaily),
-            !isTemperedDaily
+            !isTemperedDaily,
+            isTemperedDaily
           );
         })
       ) : null}
