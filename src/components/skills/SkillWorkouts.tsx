@@ -63,7 +63,7 @@ export function SkillWorkouts({ workoutsIds }: SkillWorkoutsProps) {
   };
 
   const handleLockedPress = () => {
-    router.push('/records');
+    router.push('/paywall');
   };
 
   const handleToggleFavorite = async (workout: SingleWorkout) => {

@@ -341,7 +341,7 @@ export const ProgramLauncher: React.FC<ProgramLauncherProps> = ({
             style: 'default',
             onPress: () => {
               setShowProgramDetails(false);
-              router.push('/records');
+              router.push('/paywall');
             },
           },
         ]
@@ -618,7 +618,7 @@ export const ProgramLauncher: React.FC<ProgramLauncherProps> = ({
           onStartProgram={handleStartProgram}
           onUpgradePress={() => {
             setShowProgramDetails(false);
-            router.push('/records');
+            router.push('/paywall');
           }}
           bottomInset={getEffectiveBottomInset(insets.bottom)}
         />

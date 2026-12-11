@@ -78,7 +78,7 @@ export const RestDayScreen: React.FC<RestDayScreenProps> = ({
   );
 
   const handleLockedPress = () => {
-    router.push('/records');
+    router.push('/paywall');
   };
 
   const handleToggleFavorite = async (workout: SingleWorkout) => {

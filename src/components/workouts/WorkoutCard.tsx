@@ -145,7 +145,9 @@ export function WorkoutCard({
         fill={fill}
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={
-          isLocked ? 'Opens the You tab to unlock this workout' : undefined
+          isLocked
+            ? 'Opens the Pro upgrade screen to unlock this workout'
+            : undefined
         }
         style={styles.card}
       >

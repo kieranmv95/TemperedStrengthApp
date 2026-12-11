@@ -68,7 +68,9 @@ export function RecoveryCard({
       fill={fill}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={
-        isLocked ? 'Opens the You tab to unlock this flow' : undefined
+        isLocked
+          ? 'Opens the Pro upgrade screen to unlock this flow'
+          : undefined
       }
       style={[styles.recoveryCard, style]}
     >

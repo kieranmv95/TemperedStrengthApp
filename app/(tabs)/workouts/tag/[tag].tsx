@@ -117,7 +117,7 @@ export default function WorkoutsByTagScreen() {
   };
 
   const handleLockedPress = () => {
-    router.push('/records');
+    router.push('/paywall');
   };
 
   const handleSponsorPress = () => {

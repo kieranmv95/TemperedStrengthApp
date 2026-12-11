@@ -245,7 +245,7 @@ export function HomeUpgradeStrip({ onPress }: HomeUpgradeStripProps) {
     <PressableCard
       onPress={onPress}
       accessibilityLabel="Upgrade to Pro, free tier"
-      accessibilityHint="Opens the You tab where you can upgrade to Tempered Strength Pro"
+      accessibilityHint="Opens the Pro upgrade screen"
     >
       <View style={styles.upgradeRow}>
         <Text style={styles.upgradeTitle}>Upgrade to Pro</Text>

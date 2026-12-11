@@ -137,7 +137,7 @@ export default function WorkoutsScreen() {
   };
 
   const handleLockedPress = () => {
-    router.push('/records');
+    router.push('/paywall');
   };
 
   const filterContext = useMemo(

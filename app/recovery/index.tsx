@@ -179,7 +179,7 @@ export default function RecoveryScreen() {
   };
 
   const handleLockedPress = () => {
-    router.push('/records');
+    router.push('/paywall');
   };
 
   const showControls = recoveries.length > 0;

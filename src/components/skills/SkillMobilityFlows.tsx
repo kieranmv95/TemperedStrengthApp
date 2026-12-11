@@ -57,7 +57,9 @@ function SkillMobilityFlowCard({
       onPress={handlePress}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={
-        isLocked ? 'Opens the You tab to unlock this mobility flow' : undefined
+        isLocked
+          ? 'Opens the Pro upgrade screen to unlock this mobility flow'
+          : undefined
       }
       showChevron={false}
       fill
@@ -123,7 +125,7 @@ export function SkillMobilityFlows({
   };
 
   const handleLockedPress = () => {
-    router.push('/records');
+    router.push('/paywall');
   };
 
   return (

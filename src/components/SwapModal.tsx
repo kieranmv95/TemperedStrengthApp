@@ -126,8 +126,8 @@ export const SwapModal: React.FC<SwapModalProps> = ({
           />
           <Text style={styles.disclaimerText}>
             Swapping an exercise uses one of your free swaps. You get 10 per
-            month, resetting on the 1st of each month. Upgrade to Pro in your
-            account to get unlimited swaps.
+            month, resetting on the 1st of each month. Upgrade to Pro to get
+            unlimited swaps.
           </Text>
         </View>
       )}

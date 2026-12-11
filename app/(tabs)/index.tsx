@@ -434,8 +434,8 @@ export default function HomeTabScreen() {
               <EnterOnMount index={nextEntrance()}>
                 <HomeUpgradeStrip
                   onPress={() =>
-                    trackHomeLink('welcome_strip', '/records', () =>
-                      router.push('/records')
+                    trackHomeLink('welcome_strip', '/paywall', () =>
+                      router.push('/paywall')
                     )
                   }
                 />

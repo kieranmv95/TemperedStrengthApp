@@ -40,7 +40,7 @@ export default function RecoveryDetailScreen() {
   );
 
   const handleLockedPress = () => {
-    router.push('/records');
+    router.push('/paywall');
   };
 
   if (!recoveryId || !recovery) {
@@ -100,7 +100,7 @@ export default function RecoveryDetailScreen() {
               onPress={handleLockedPress}
               accessibilityRole="button"
               accessibilityLabel="Unlock with Pro"
-              accessibilityHint="Opens the You tab"
+              accessibilityHint="Opens the Pro upgrade screen"
             >
               <Text style={styles.lockedCtaText}>Unlock with Pro</Text>
               <Ionicons name="chevron-forward" size={18} color={color.onGold} />
