@@ -1,6 +1,7 @@
-import { BottomSheet } from '@/src/components/ds';
 import { BarbellLoadResultView } from '@/src/components/barbellLoad/BarbellLoadResult';
-import { color, space, typography } from '@/src/constants/tokens';
+import { OwnedPlatesPicker } from '@/src/components/barbellLoad/OwnedPlatesPicker';
+import { BottomSheet } from '@/src/components/ds';
+import { space } from '@/src/constants/tokens';
 import { useBarbellLoadPrefs } from '@/src/hooks/useBarbellLoadPrefs';
 import { useWeightUnit } from '@/src/hooks/useWeightUnit';
 import {
@@ -16,7 +17,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 export type { OpenBarbellLoadOptions } from '@/src/utils/barbellLoad';
 
@@ -39,7 +40,8 @@ export function BarbellLoadProvider({
   children: React.ReactNode;
 }) {
   const { unit } = useWeightUnit();
-  const { barType, ownedPlates, setBarType } = useBarbellLoadPrefs(unit);
+  const { barType, ownedPlates, setBarType, setOwnedPlatesForUnit } =
+    useBarbellLoadPrefs(unit);
   const [sheet, setSheet] = useState<SheetState | null>(null);
 
   const closeBarbellLoad = useCallback(() => {
@@ -99,10 +101,13 @@ export function BarbellLoadProvider({
                   : undefined
               }
             />
-            <Text style={styles.platesHint}>
-              Configure which plates you own in the full Bar Loader tool under
-              Explore.
-            </Text>
+            <OwnedPlatesPicker
+              unit={unit}
+              ownedPlates={ownedPlates}
+              onChange={(plates) => {
+                void setOwnedPlatesForUnit(plates);
+              }}
+            />
           </View>
         ) : null}
       </BottomSheet>
@@ -113,10 +118,6 @@ export function BarbellLoadProvider({
 const styles = StyleSheet.create({
   sheetBody: {
     gap: space.md,
-  },
-  platesHint: {
-    ...typography.caption,
-    color: color.textSecondary,
   },
 });
 
