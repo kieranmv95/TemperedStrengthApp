@@ -1,5 +1,18 @@
 # Design overhaul changelog
 
+## Motion phase 1: Foundations and the active workout
+
+The first screen of the motion overhaul. Rules for later screens are in `MIGRATION-GUIDE.md`.
+
+- **Tokens:** `glow` and `gradient` (gold only), `motion.spring.bouncy`, press scales for buttons and icons, and `screenOffset`. `entranceOffset` is now 16 (was 8), which also affects Home cards and toasts.
+- **Shared components:** `Button` (loading and success states), `IconButton`, `ScreenTransition`, `CountdownRing`, `Burst` and `Celebration`. `ProgressBar` slides on the UI thread and has a `tone`.
+- **Haptics by meaning:** `haptics.press`, `selection`, `success` and `achievement` in `src/utils/haptics.ts`.
+- **Logging a set:** the check springs and bursts, gold sweeps across the row, and one glowing highlight moves to the next set. Only the current exercise, or one already under way, is highlighted. Each exercise has a progress bar and a check once every set is logged.
+- **Personal best:** the prompt has a celebration and a large weight. It closes once the save finishes, and stays open if saving fails.
+- **Finishing:** "Mark session complete" celebrates, then opens the summary with sets and volume from the saved logs. There's no duration, because no start time is recorded.
+- **Days:** content slides in the direction you move, once that day has loaded. It used to render the previous day's exercises briefly under the new day.
+- **Rest timer bubble:** a black LED face with a draining ring, a beat on each of the last 3 seconds, and a green finish. It rests above the toast, so it no longer covers Undo, and keeps its position after you open it.
+
 ## Discover search removed
 
 - Explore no longer shows "Explore near you". The shop card is full width, and stays hidden when offline.
