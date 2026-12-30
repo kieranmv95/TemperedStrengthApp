@@ -64,7 +64,6 @@ import {
   setProgramSessionStatus,
   setProgramWarmupModuleEnabled,
 } from '@/src/utils/storage';
-import { getSessionTotals } from '@/src/utils/sessionSummary';
 import { buildWorkoutExportText } from '@/src/utils/workoutExport';
 import { usePostHog } from 'posthog-react-native';
 import {
@@ -80,38 +79,6 @@ import {
   analyticsWeekDayFromDayIndex,
   posthogEventsNames,
 } from '../services/posthogEvents';
-
-type SessionSummary = {
-  /** Null when the session has no recorded start time. */
-  duration: number | null;
-  totalVolume: number;
-  setsCompleted: number;
-  showStrengthStats: boolean;
-};
-
-async function readSessionSummary(
-  dayIndex: number,
-  workout: Workout | null
-): Promise<Omit<SessionSummary, 'duration'> & { exerciseCount: number }> {
-  if (workout?.format === 'v2') {
-    const completion = await getConditioningLogsForDay(dayIndex);
-    const setsCompleted = Object.values(completion).filter(
-      (b) => b.completed
-    ).length;
-    return {
-      totalVolume: 0,
-      setsCompleted,
-      showStrengthStats: false,
-      exerciseCount: setsCompleted,
-    };
-  }
-  const dayLogs = await getWorkoutLogsForDay(dayIndex);
-  return {
-    ...getSessionTotals(dayLogs),
-    showStrengthStats: true,
-    exerciseCount: Object.keys(dayLogs).length,
-  };
-}
 
 function calculateDaysSinceStart(startDateStr: string): number {
   const start = new Date(startDateStr);
@@ -193,14 +160,12 @@ export function useWorkoutScreenController() {
   const [sessionStatuses, setSessionStatuses] = useState<
     Record<number, ProgramSessionStatus>
   >({});
-  const [sessionSummary, setSessionSummary] = useState<SessionSummary | null>(
+  const [sessionCompleteVisible, setSessionCompleteVisible] = useState(false);
+  const celebrationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
-  /** Separate from the summary, so the sheet keeps its content while closing. */
-  const [sessionSummaryVisible, setSessionSummaryVisible] = useState(false);
-  const summaryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Changes whenever a pending summary should no longer open. */
-  const summaryRequestRef = useRef(0);
+  /** Changes whenever a pending celebration should no longer open. */
+  const celebrationRequestRef = useRef(0);
 
   const [moveSessionModalVisible, setMoveSessionModalVisible] = useState(false);
   const [moveSessionFromDayIndex, setMoveSessionFromDayIndex] = useState<
@@ -623,6 +588,9 @@ export function useWorkoutScreenController() {
       const completedAt = Date.now();
       const duration = completedAt - activeSession.startedAt;
 
+      let totalVolume = 0;
+      let setsCompleted = 0;
+
       const programToUse = programRef.current;
       const startISO = startDateRef.current;
       const effectivePattern = workoutWeekPatternRef.current;
@@ -637,8 +605,31 @@ export function useWorkoutScreenController() {
             )
           : null;
 
-      const { totalVolume, setsCompleted, showStrengthStats, exerciseCount } =
-        await readSessionSummary(activeSession.dayIndex, workoutForSessionDay);
+      let exerciseCountForAnalytics = 0;
+
+      if (workoutForSessionDay?.format === 'v2') {
+        const completion = await getConditioningLogsForDay(
+          activeSession.dayIndex
+        );
+        setsCompleted = Object.values(completion).filter(
+          (b) => b.completed
+        ).length;
+        exerciseCountForAnalytics = setsCompleted;
+        totalVolume = 0;
+      } else {
+        const dayLogs = await getWorkoutLogsForDay(activeSession.dayIndex);
+        exerciseCountForAnalytics = Object.keys(dayLogs).length;
+        for (const slotSets of Object.values(dayLogs)) {
+          for (const set of Object.values(slotSets)) {
+            if (set.state === 'completed' || set.state === 'failed') {
+              setsCompleted++;
+              if (set.weight !== null && set.weight > 0) {
+                totalVolume += set.weight * set.reps;
+              }
+            }
+          }
+        }
+      }
 
       const completed: CompletedSession = {
         dayIndex: activeSession.dayIndex,
@@ -665,7 +656,7 @@ export function useWorkoutScreenController() {
 
       posthog.capture(posthogEventsNames.workout.logged, {
         workout_name: workoutForSessionDay?.label ?? 'Program workout',
-        exercise_count: exerciseCount,
+        exercise_count: exerciseCountForAnalytics,
         duration_mins: durationMins,
       });
       await clearActiveSession();
@@ -676,13 +667,7 @@ export function useWorkoutScreenController() {
         ...current,
         [activeSession.dayIndex]: 'completed',
       }));
-      setSessionSummary({
-        duration,
-        totalVolume,
-        setsCompleted,
-        showStrengthStats,
-      });
-      setSessionSummaryVisible(true);
+      setSessionCompleteVisible(true);
       await recomputeProgramCompleted();
     } catch (error) {
       console.error('Error finishing session:', error);
@@ -709,50 +694,26 @@ export function useWorkoutScreenController() {
     ]);
   }, [activeSession, finishSession]);
 
-  const cancelPendingSummary = useCallback(() => {
-    summaryRequestRef.current += 1;
-    if (summaryTimerRef.current) {
-      clearTimeout(summaryTimerRef.current);
-      summaryTimerRef.current = null;
+  const cancelPendingCelebration = useCallback(() => {
+    celebrationRequestRef.current += 1;
+    if (celebrationTimerRef.current) {
+      clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = null;
     }
   }, []);
 
-  useEffect(() => cancelPendingSummary, [cancelPendingSummary]);
+  useEffect(() => cancelPendingCelebration, [cancelPendingCelebration]);
 
-  /** Opens the summary after a beat, so the button's own celebration is seen. */
-  const openSummarySoon = useCallback(
-    async (dayIdx: number, workout: Workout) => {
-      const request = summaryRequestRef.current;
-      try {
-        const totals = await readSessionSummary(dayIdx, workout);
-        if (request !== summaryRequestRef.current) return;
-        setSessionSummary({
-          duration: null,
-          totalVolume: totals.totalVolume,
-          setsCompleted: totals.setsCompleted,
-          showStrengthStats: totals.showStrengthStats,
-        });
-        summaryTimerRef.current = setTimeout(
-          () => setSessionSummaryVisible(true),
-          motion.duration.slow
-        );
-      } catch (error) {
-        console.error('Error loading session summary:', error);
-      }
-    },
-    []
-  );
-
-  const dismissSessionSummary = useCallback(() => {
-    setSessionSummaryVisible(false);
+  const dismissSessionComplete = useCallback(() => {
+    setSessionCompleteVisible(false);
   }, []);
 
   const applySessionStatus = useCallback(
     async (status: ProgramSessionStatus) => {
       if (selectedDayIndex === null || !currentWorkout) return;
 
-      cancelPendingSummary();
-      const request = summaryRequestRef.current;
+      cancelPendingCelebration();
+      const request = celebrationRequestRef.current;
       try {
         if (status === 'skipped') {
           await clearCompletedSession(selectedDayIndex);
@@ -779,24 +740,22 @@ export function useWorkoutScreenController() {
         return;
       }
 
-      if (status === 'completed' && request === summaryRequestRef.current) {
+      if (status === 'completed' && request === celebrationRequestRef.current) {
         haptics.success();
-        await openSummarySoon(selectedDayIndex, currentWorkout);
+        // Opens after a beat, so the button's own success state is seen.
+        celebrationTimerRef.current = setTimeout(
+          () => setSessionCompleteVisible(true),
+          motion.duration.slow
+        );
       }
     },
-    [
-      activeSession,
-      cancelPendingSummary,
-      currentWorkout,
-      openSummarySoon,
-      selectedDayIndex,
-    ]
+    [activeSession, cancelPendingCelebration, currentWorkout, selectedDayIndex]
   );
 
   const unsetSessionStatus = useCallback(async () => {
     if (selectedDayIndex === null) return;
 
-    cancelPendingSummary();
+    cancelPendingCelebration();
     try {
       await clearProgramSessionStatus(selectedDayIndex);
       // Also clear the completed-session record, otherwise the status would
@@ -816,7 +775,7 @@ export function useWorkoutScreenController() {
         'The session status could not be saved. Please try again.'
       );
     }
-  }, [cancelPendingSummary, selectedDayIndex]);
+  }, [cancelPendingCelebration, selectedDayIndex]);
 
   const handleMarkSessionCompleted = useCallback(() => {
     if (sessionStatus === 'completed') {
@@ -888,7 +847,7 @@ export function useWorkoutScreenController() {
   }, [selectedDayIndex, recomputeProgramCompleted, program, posthog]);
 
   const handleDaySelect = async (dayIdx: number) => {
-    cancelPendingSummary();
+    cancelPendingCelebration();
     setSelectedDayIndex(dayIdx);
     await loadWorkoutForDay(dayIdx);
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
@@ -1292,11 +1251,11 @@ export function useWorkoutScreenController() {
       from_day: wk.day,
       from_day_index: from,
     });
-    cancelPendingSummary();
+    cancelPendingCelebration();
     setMoveSessionFromDayIndex(from);
     setMoveSessionSelectedToDayIndex(null);
     setMoveSessionModalVisible(true);
-  }, [cancelPendingSummary, selectedDayIndex, posthog]);
+  }, [cancelPendingCelebration, selectedDayIndex, posthog]);
 
   const closeMoveSessionModal = useCallback(() => {
     const from = moveSessionFromDayIndex;
@@ -1490,9 +1449,8 @@ export function useWorkoutScreenController() {
     completedSession,
     sessionStatus,
     sessionStatuses,
-    sessionSummary,
-    sessionSummaryVisible,
-    dismissSessionSummary,
+    sessionCompleteVisible,
+    dismissSessionComplete,
     keyboardHeight,
     notesActive,
     scrollViewRef,

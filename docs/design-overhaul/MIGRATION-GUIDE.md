@@ -14,11 +14,11 @@ Use this guide when bringing any screen onto the new design. Program, Home, Work
   - `SectionHeader`, `Collapsible`, `ProgressBar` and `ProgressRing`;
   - `AnimatedNumber`, `Skeleton` and `LoadingImage`;
   - `EnterOnMount` (staggered entrance) and `ScreenTransition` (moving between sibling screens);
-  - `CountdownRing`, `Burst` (something was completed) and `Celebration` (rare achievements only);
+  - `Burst` (something was completed) and `Celebration` (rare achievements only);
   - `NumberField`, `BottomSheet` and `StandardLayout`;
   - `useToast()` from `@/src/hooks/toast-context`.
   - Don't edit `src/components/ds/*`. If a shared component is missing something, report it.
-- **Motion.** Every animation goes through `useMotion()` from `@/src/hooks/useMotion`, using `timing`, `spring`, `fade`, `pulse`, `countdown` or `bounce`. Routine motion is 150–300ms and never blocks input; only `celebrate` runs longer. Effects for a completed action play when it happens, never for data that was already saved. Haptics go through `haptics` from `@/src/utils/haptics`. Don't use core `Animated`, LayoutAnimation or Reanimated layout animations directly. Shared values use `.get()` and `.set()`.
+- **Motion.** Every animation goes through `useMotion()` from `@/src/hooks/useMotion`, using `timing`, `spring`, `fade`, `pulse` or `bounce`. Routine motion is 150–300ms and never blocks input; only `celebrate` runs longer. Effects for a completed action play when it happens, never for data that was already saved. Haptics go through `haptics` from `@/src/utils/haptics`. Don't use core `Animated`, LayoutAnimation or Reanimated layout animations directly. Shared values use `.get()` and `.set()`.
 - **Type.**
   - Headings use `typography.title1`, `title2` or `headline`.
   - Body text uses `body` or `callout`; meta text uses `caption`.
@@ -27,7 +27,7 @@ Use this guide when bringing any screen onto the new design. Program, Home, Work
 - **Colour.**
   - Surfaces: `bg` (screen), then `surface1` (cards), `surface2` (inputs and chips), `surface3` (pressed). Use elevation, not outlines.
   - Gold is only for primary actions, progress, the selected state and achievements; decorative gold borders go.
-  - `glow` and `gradient` are only for the next set, the active timer, primary buttons and achievements.
+  - `glow` and `gradient` are only for the next set, primary buttons and achievements.
   - Text: `textPrimary`, `textSecondary` or `textTertiary` (meta and placeholders).
   - Inputs get a `borderStrong` border.
   - Status colours: `success`, `danger`, `warning` and `info`, with their tints.

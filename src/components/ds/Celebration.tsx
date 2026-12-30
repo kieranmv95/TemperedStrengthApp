@@ -12,10 +12,12 @@ import { Burst } from './Burst';
 
 type CelebrationProps = {
   icon: keyof typeof Ionicons.glyphMap;
+  /** Badge diameter. The icon and sparks scale with it. */
+  size?: number;
 };
 
-const BADGE_SIZE = 72;
-const ICON_SIZE = 32;
+const DEFAULT_SIZE = 72;
+const ICON_RATIO = 32 / DEFAULT_SIZE;
 const BADGE_START_SCALE = 0.3;
 const BADGE_START_TILT_DEG = -20;
 const GRAVITY = 56;
@@ -40,12 +42,15 @@ const SPARKS: Spark[] = Array.from({ length: 14 }, (_, index) => ({
 type SparkViewProps = {
   spark: Spark;
   progress: SharedValue<number>;
+  scale: number;
 };
 
-function SparkView({ spark, progress }: SparkViewProps) {
+function SparkView({ spark, progress, scale }: SparkViewProps) {
   const angle = (spark.angleDeg * Math.PI) / 180;
-  const x = Math.cos(angle) * spark.distance;
-  const y = Math.sin(angle) * spark.distance;
+  const x = Math.cos(angle) * spark.distance * scale;
+  const y = Math.sin(angle) * spark.distance * scale;
+  const fall = GRAVITY * scale;
+  const size = spark.size * scale;
 
   const sparkStyle = useAnimatedStyle(() => {
     const p = progress.get();
@@ -53,7 +58,7 @@ function SparkView({ spark, progress }: SparkViewProps) {
       opacity: 1 - p * p * p,
       transform: [
         { translateX: x * p },
-        { translateY: y * p + GRAVITY * p * p },
+        { translateY: y * p + fall * p * p },
         { scale: 1 - 0.6 * p },
       ],
     };
@@ -64,9 +69,9 @@ function SparkView({ spark, progress }: SparkViewProps) {
       style={[
         styles.spark,
         {
-          width: spark.size,
-          height: spark.size,
-          borderRadius: spark.size / 2,
+          width: size,
+          height: size,
+          borderRadius: size / 2,
           backgroundColor: spark.tint,
         },
         sparkStyle,
@@ -80,7 +85,7 @@ function SparkView({ spark, progress }: SparkViewProps) {
  * For rare achievements only (personal bests, finished sessions). Under Reduce
  * Motion the badge simply appears.
  */
-export function Celebration({ icon }: CelebrationProps) {
+export function Celebration({ icon, size = DEFAULT_SIZE }: CelebrationProps) {
   const motionHelpers = useMotion();
   const pop = useSharedValue(motionHelpers.reduceMotion ? 1 : 0);
   const sparkProgress = useSharedValue(0);
@@ -99,12 +104,12 @@ export function Celebration({ icon }: CelebrationProps) {
 
   return (
     <View
-      style={styles.frame}
+      style={[styles.frame, { width: size, height: size }]}
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <Burst size={BADGE_SIZE} />
+      <Burst size={size} />
       {motionHelpers.reduceMotion
         ? null
         : SPARKS.map((spark) => (
@@ -112,10 +117,18 @@ export function Celebration({ icon }: CelebrationProps) {
               key={spark.angleDeg}
               spark={spark}
               progress={sparkProgress}
+              scale={size / DEFAULT_SIZE}
             />
           ))}
-      <Animated.View style={[styles.badge, glow.goldStrong, badgeStyle]}>
-        <Ionicons name={icon} size={ICON_SIZE} color={color.onGold} />
+      <Animated.View
+        style={[
+          styles.badge,
+          { borderRadius: size / 2 },
+          glow.goldStrong,
+          badgeStyle,
+        ]}
+      >
+        <Ionicons name={icon} size={size * ICON_RATIO} color={color.onGold} />
       </Animated.View>
     </View>
   );
@@ -123,16 +136,13 @@ export function Celebration({ icon }: CelebrationProps) {
 
 const styles = StyleSheet.create({
   frame: {
-    width: BADGE_SIZE,
-    height: BADGE_SIZE,
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
   },
   badge: {
-    width: BADGE_SIZE,
-    height: BADGE_SIZE,
-    borderRadius: BADGE_SIZE / 2,
+    width: '100%',
+    height: '100%',
     backgroundColor: color.gold,
     backgroundImage: gradient.goldFill,
     alignItems: 'center',

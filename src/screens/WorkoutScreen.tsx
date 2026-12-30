@@ -4,7 +4,7 @@ import { DaySelector } from '@/src/components/DaySelector';
 import { IntensityLevelsModal } from '@/src/components/IntensityLevelsModal';
 import { MoveSessionModal } from '@/src/components/MoveSessionModal';
 import { RestTimer } from '@/src/components/RestTimer';
-import { SessionSummaryModal } from '@/src/components/SessionSummaryModal';
+import { SessionCompleteModal } from '@/src/components/SessionCompleteModal';
 import { SessionTimer } from '@/src/components/SessionTimer';
 import { SwapModal } from '@/src/components/SwapModal';
 import { TrainingMaxesCard } from '@/src/components/TrainingMaxesCard';
@@ -18,7 +18,6 @@ import {
 } from '@/src/components/ds';
 import { color, space, typography } from '@/src/constants/tokens';
 import { useSubscription } from '@/src/hooks/use-subscription';
-import { useWeightUnit } from '@/src/hooks/useWeightUnit';
 import { useWorkoutScreenController } from '@/src/hooks/useWorkoutScreenController';
 import { workoutScreenStyles as styles } from '@/src/screens/workoutScreenStyles';
 import { cancelTimerFinishedNotifications } from '@/src/services/localNotifications';
@@ -45,7 +44,6 @@ export const WorkoutScreen: React.FC<WorkoutScreenProps> = ({
   const tabBarHeight = useBottomTabBarHeight();
   const { isPro, isLoading: subscriptionLoading } = useSubscription();
   const c = useWorkoutScreenController();
-  const { unit: weightUnit } = useWeightUnit();
   const [trainingMaxRefresh, setTrainingMaxRefresh] = React.useState(0);
   const requireRmId = c.program?.requireRmId ?? null;
 
@@ -257,14 +255,9 @@ export const WorkoutScreen: React.FC<WorkoutScreenProps> = ({
         />
       ) : null}
 
-      <SessionSummaryModal
-        visible={c.sessionSummaryVisible}
-        duration={c.sessionSummary?.duration ?? null}
-        totalVolume={c.sessionSummary?.totalVolume ?? 0}
-        setsCompleted={c.sessionSummary?.setsCompleted ?? 0}
-        showStrengthStats={c.sessionSummary?.showStrengthStats ?? true}
-        weightUnit={weightUnit}
-        onDismiss={c.dismissSessionSummary}
+      <SessionCompleteModal
+        visible={c.sessionCompleteVisible}
+        onDismiss={c.dismissSessionComplete}
       />
 
       <CopyWorkoutNotesModal
