@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 type EnterOnMountProps = {
-  /** Position in the group; each step adds motion.entranceStagger of delay. */
+  /** Position in the group; each step adds motion.entranceStagger of delay, up to motion.entranceMaxSteps. */
   index: number;
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -32,7 +32,8 @@ export function EnterOnMount({ index, children, style }: EnterOnMountProps) {
       return;
     }
     hasEntered.current = true;
-    const delay = index * motion.entranceStagger;
+    const delay =
+      Math.min(index, motion.entranceMaxSteps) * motion.entranceStagger;
     opacity.set(motionHelpers.fade(1, 'base', delay));
     offset.set(motionHelpers.timing(0, 'base', 'standard', delay));
   }, [index, opacity, offset, motionHelpers]);

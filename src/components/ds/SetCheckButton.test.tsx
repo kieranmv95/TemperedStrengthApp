@@ -58,6 +58,35 @@ describe('SetCheckButton', () => {
     expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 
+  it('does not celebrate completions that were not tapped', async () => {
+    const props = { onPress: jest.fn(), accessibilityLabel: 'Set 2' };
+    const { rerender } = await render(
+      <SetCheckButton state="pending" celebrate={false} {...props} />
+    );
+    await rerender(
+      <SetCheckButton state="completed" celebrate={false} {...props} />
+    );
+
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('ignores presses while saving', async () => {
+    const onPress = jest.fn();
+    await render(
+      <SetCheckButton
+        state="pending"
+        onPress={onPress}
+        accessibilityLabel="Set 2"
+        busy
+      />
+    );
+    await act(async () => {});
+
+    await fireEvent.press(screen.getByRole('checkbox'));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
   it('describes a failed set in text, not just colour', async () => {
     await render(renderButton('failed'));
     await act(async () => {});
