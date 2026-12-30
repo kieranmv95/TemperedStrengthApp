@@ -44,11 +44,6 @@ export type Motion = {
    * `from` value under Reduce Motion. Stop it by assigning a new value.
    */
   pulse: (from: number, to: number) => number;
-  /**
-   * Linear movement over real time, e.g. a timer ring. Instant under Reduce
-   * Motion, so callers step the value once a second instead.
-   */
-  countdown: (toValue: number, durationMs: number) => number;
   /** One-off scale pop from 1 to `peak` and back, e.g. a selected tab icon. Stays at 1 under Reduce Motion. */
   bounce: (peak: number) => number;
 };
@@ -150,18 +145,6 @@ export function useMotion(): Motion {
     );
   };
 
-  const countdown = (toValue: number, durationMs: number): number => {
-    'worklet';
-    if (reduceMotion) {
-      return toValue;
-    }
-    return withTiming(toValue, {
-      duration: durationMs,
-      easing: Easing.linear,
-      reduceMotion: ReduceMotion.Never,
-    });
-  };
-
   const bounce = (peak: number): number => {
     'worklet';
     if (reduceMotion) {
@@ -180,5 +163,5 @@ export function useMotion(): Motion {
     );
   };
 
-  return { reduceMotion, timing, spring, fade, pulse, countdown, bounce };
+  return { reduceMotion, timing, spring, fade, pulse, bounce };
 }

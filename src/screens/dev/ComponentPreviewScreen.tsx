@@ -12,7 +12,6 @@ import {
   Button,
   Celebration,
   Collapsible,
-  CountdownRing,
   FilterChip,
   IconButton,
   PressableCard,
@@ -38,7 +37,6 @@ const DEMO_FILTERS = [
 const DEMO_PARTNER_ACCENT = '#7EC8E3';
 
 const DEMO_TOTAL_SESSIONS = 16;
-const DEMO_COUNTDOWN_MS = 10_000;
 
 const NEXT_STATUS: Record<ButtonStatus, ButtonStatus> = {
   idle: 'loading',
@@ -60,9 +58,6 @@ export function ComponentPreviewScreen() {
   const [volume, setVolume] = useState(12340);
   const [buttonStatus, setButtonStatus] = useState<ButtonStatus>('idle');
   const [celebrationCount, setCelebrationCount] = useState(0);
-  const [countdownStartedAt, setCountdownStartedAt] = useState<number | null>(
-    null
-  );
   const [showSkeletons, setShowSkeletons] = useState(true);
 
   const sessionsLeft = DEMO_TOTAL_SESSIONS - sessionsComplete;
@@ -161,22 +156,9 @@ export function ComponentPreviewScreen() {
           </View>
         </PreviewSection>
 
-        <PreviewSection title="Celebration and countdown">
+        <PreviewSection title="Celebration">
           <View style={styles.stage}>
             <Celebration key={celebrationCount} icon="trophy" />
-          </View>
-          <View style={styles.stage}>
-            <View style={styles.countdown}>
-              <CountdownRing
-                durationMs={DEMO_COUNTDOWN_MS}
-                startedAt={countdownStartedAt}
-                elapsedBeforeMs={0}
-                size={88}
-                strokeWidth={4}
-                tint={color.gold}
-                trackColor={color.surface3}
-              />
-            </View>
           </View>
           <View style={styles.chipRow}>
             <ActionChip
@@ -184,12 +166,6 @@ export function ComponentPreviewScreen() {
               icon="trophy-outline"
               tone="gold"
               onPress={() => setCelebrationCount((prev) => prev + 1)}
-            />
-            <ActionChip
-              label="Start 10s countdown"
-              icon="time-outline"
-              tone="neutral"
-              onPress={() => setCountdownStartedAt(Date.now())}
             />
           </View>
         </PreviewSection>
@@ -391,10 +367,6 @@ const styles = StyleSheet.create({
   stage: {
     alignItems: 'center',
     paddingVertical: space.xl,
-  },
-  countdown: {
-    width: 88,
-    height: 88,
   },
   overline: {
     ...typography.overline,

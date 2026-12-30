@@ -7,7 +7,6 @@ import { Card } from './Card';
 import { Celebration } from './Celebration';
 import { ActionChip, Badge, FilterChip, Tag } from './Chip';
 import { Collapsible } from './Collapsible';
-import { CountdownRing } from './CountdownRing';
 import { EnterOnMount } from './EnterOnMount';
 import { CuratedSection } from './CuratedSection';
 import { IconButton } from './IconButton';
@@ -45,7 +44,6 @@ export {
   Card,
   Celebration,
   Collapsible,
-  CountdownRing,
   CuratedSection,
   EnterOnMount,
   FilterChip,

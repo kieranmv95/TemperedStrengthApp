@@ -1,26 +1,11 @@
 import { mockReduceMotion } from '@/jest/mockReduceMotion';
 import { Celebration } from '@/src/components/ds/Celebration';
-import { CountdownRing } from '@/src/components/ds/CountdownRing';
 import { EnterOnMount } from '@/src/components/ds/EnterOnMount';
 import { ScreenTransition } from '@/src/components/ds/ScreenTransition';
 import { motion } from '@/src/constants/tokens';
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { withDelay, withTiming } from 'react-native-reanimated';
-
-function renderRing(startedAt: number | null) {
-  return (
-    <CountdownRing
-      durationMs={90_000}
-      startedAt={startedAt}
-      elapsedBeforeMs={30_000}
-      size={88}
-      strokeWidth={4}
-      tint="red"
-      trackColor="black"
-    />
-  );
-}
 
 describe('motion components', () => {
   beforeEach(() => {
@@ -82,25 +67,6 @@ describe('motion components', () => {
       1,
       expect.objectContaining({ duration: motion.reducedFadeDuration })
     );
-  });
-
-  it('drains the countdown over the time that is left', async () => {
-    jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
-    await render(renderRing(990_000));
-    await act(async () => {});
-
-    expect(withTiming).toHaveBeenCalledWith(
-      0,
-      expect.objectContaining({ duration: 50_000 })
-    );
-    jest.restoreAllMocks();
-  });
-
-  it('holds the countdown still while paused', async () => {
-    await render(renderRing(null));
-    await act(async () => {});
-
-    expect(withTiming).not.toHaveBeenCalled();
   });
 
   it('shows the celebration without particles under Reduce Motion', async () => {
