@@ -68,6 +68,11 @@ export const exerciseCardStyles = StyleSheet.create({
     gap: space.xs,
     marginTop: space.xs,
   },
+  setsTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+  },
   setsTitle: {
     ...typography.headline,
     color: color.textPrimary,
@@ -78,25 +83,13 @@ export const exerciseCardStyles = StyleSheet.create({
     alignItems: 'center',
     gap: space.xxs,
   },
-  roundButton: {
-    width: MIN_TARGET_SIZE,
-    height: MIN_TARGET_SIZE,
-    borderRadius: radius.pill,
-    backgroundColor: color.surface2,
+  setCount: {
+    minWidth: space.xxl,
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roundButtonPressed: {
-    backgroundColor: color.surface3,
-  },
-  roundButtonActive: {
-    backgroundColor: color.goldTint,
   },
   setCountText: {
     ...typography.numericSmall,
     color: color.textPrimary,
-    minWidth: space.xxl,
-    textAlign: 'center',
   },
   columnHeaders: {
     flexDirection: 'row',
@@ -127,6 +120,26 @@ export const exerciseCardStyles = StyleSheet.create({
   },
   columnCheck: {
     width: MIN_TARGET_SIZE,
+  },
+  setRows: {
+    gap: space.sm,
+  },
+  nextSetHighlight: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: color.gold,
+    backgroundColor: color.goldTint,
+    pointerEvents: 'none',
+  },
+  sweepClip: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+    pointerEvents: 'none',
   },
   setRow: {
     flexDirection: 'row',

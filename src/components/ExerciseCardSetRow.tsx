@@ -1,9 +1,12 @@
 import { NumberField, SetCheckButton } from '@/src/components/ds';
-import { color } from '@/src/constants/tokens';
+import type { SetRowLayout } from '@/src/components/NextSetHighlight';
+import { SetRowSweep } from '@/src/components/SetRowSweep';
+import { color, motion } from '@/src/constants/tokens';
 import { useLargeText } from '@/src/hooks/useLargeText';
+import { useMotion } from '@/src/hooks/useMotion';
 import type { Exercise } from '@/src/types/exercise';
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -27,6 +30,12 @@ type ExerciseCardSetRowProps = {
   setState: 'completed' | 'failed' | undefined;
   /** The next set to log: its set number is highlighted. */
   isActive: boolean;
+  /** The glowing highlight is behind this row. */
+  isHighlighted: boolean;
+  /** This row was the last one tapped, so its completion is worth celebrating. */
+  celebrate: boolean;
+  /** The row was just added by the user, so it fades and drops into place. */
+  enter: boolean;
   repsPlaceholder?: string;
   loading: boolean;
   canLog: boolean;
@@ -38,7 +47,7 @@ type ExerciseCardSetRowProps = {
   onToggleSetState: (setIndex: number) => void;
   onDragStart: (setIndex: number) => void;
   onDragEnd: (setIndex: number, translationY: number) => void;
-  onRowLayout: (setIndex: number, height: number) => void;
+  onRowLayout: (setIndex: number, layout: SetRowLayout) => void;
 };
 
 export function ExerciseCardSetRow({
@@ -52,6 +61,9 @@ export function ExerciseCardSetRow({
   rpeValue,
   setState,
   isActive,
+  isHighlighted,
+  celebrate,
+  enter,
   repsPlaceholder,
   loading,
   canLog,
@@ -72,8 +84,14 @@ export function ExerciseCardSetRow({
   const [prevIsRepsOnly, setPrevIsRepsOnly] = useState(isRepsOnly);
   const [prevWeightValue, setPrevWeightValue] = useState(weightValue);
   const showOptionalWeightReset = isRepsOnly && showWeight;
+  const motionHelpers = useMotion();
+  const hasEntered = useRef(!enter);
+  const entrance = useSharedValue(enter ? 0 : 1);
   const translateY = useSharedValue(0);
   const dragging = useSharedValue(0);
+  const [rowWidth, setRowWidth] = useState(0);
+  const [prevSetState, setPrevSetState] = useState(setState);
+  const [sweepCount, setSweepCount] = useState(0);
   const setNumber = setIndex + 1;
   const context = `${exerciseName} set ${setNumber}`;
   const fieldState =
@@ -90,6 +108,13 @@ export function ExerciseCardSetRow({
     setPrevWeightValue(weightValue);
     if (!isRepsOnly || hasWeight) {
       setShowWeight(true);
+    }
+  }
+
+  if (setState !== prevSetState) {
+    setPrevSetState(setState);
+    if (setState === 'completed' && celebrate) {
+      setSweepCount((count) => count + 1);
     }
   }
 
@@ -129,11 +154,25 @@ export function ExerciseCardSetRow({
     ]
   );
 
+  useEffect(() => {
+    if (hasEntered.current) {
+      return;
+    }
+    hasEntered.current = true;
+    entrance.set(motionHelpers.fade(1, 'base'));
+  }, [entrance, motionHelpers]);
+
+  const entranceOffset = motionHelpers.reduceMotion ? 0 : motion.entranceOffset;
+
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: translateY.value }],
+    transform: [
+      {
+        translateY: translateY.value - entranceOffset * (1 - entrance.get()),
+      },
+    ],
     zIndex: dragging.value ? 20 : 0,
     elevation: dragging.value ? 4 : 0,
-    opacity: dragging.value ? 0.92 : 1,
+    opacity: dragging.value ? 0.92 : entrance.get(),
   }));
 
   const weightField = showWeight ? (
@@ -186,9 +225,14 @@ export function ExerciseCardSetRow({
     <Animated.View
       style={[styles.setRow, animatedStyle]}
       onLayout={(event) => {
-        onRowLayout(setIndex, event.nativeEvent.layout.height);
+        const { y, width, height } = event.nativeEvent.layout;
+        setRowWidth(width);
+        onRowLayout(setIndex, { y, width, height });
       }}
     >
+      {sweepCount > 0 && setState === 'completed' ? (
+        <SetRowSweep key={sweepCount} rowWidth={rowWidth} />
+      ) : null}
       {canReorder ? (
         <GestureDetector gesture={panGesture}>
           <View
@@ -255,6 +299,9 @@ export function ExerciseCardSetRow({
         }
         onPress={() => onToggleSetState(setIndex)}
         disabled={!canLog}
+        isNext={isHighlighted}
+        busy={loading}
+        celebrate={celebrate}
         accessibilityLabel={`${exerciseName} set ${setNumber}`}
         disabledHint={
           isTime ? 'Enter a time to log this set' : 'Enter reps to log this set'

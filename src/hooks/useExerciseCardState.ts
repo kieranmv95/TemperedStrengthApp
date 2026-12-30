@@ -73,6 +73,7 @@ export function useExerciseCardState({
   >(new Map());
   const [loading, setLoading] = useState(false);
   const [remainingSwaps, setRemainingSwaps] = useState<number | null>(null);
+  const [isLoaded, setIsLoaded] = useState(false);
   const [pbPrompt, setPbPrompt] = useState<ExerciseCardPbPrompt | null>(null);
   const [pbLedger, setPbLedger] = useState<ExercisePersonalBestsLedger | null>(
     null
@@ -317,6 +318,7 @@ export function useExerciseCardState({
         setSetStates(new Map());
         setNumberOfSets(defaultNumberOfSets);
       }
+      setIsLoaded(true);
     };
 
     loadData();
@@ -845,6 +847,7 @@ export function useExerciseCardState({
     reps,
     rpes,
     setStates,
+    isLoaded,
     loading,
     remainingSwaps,
     numberOfSets,

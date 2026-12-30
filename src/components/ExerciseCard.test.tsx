@@ -52,7 +52,7 @@ const programExercise: ProgramExercise = {
   additionalHeader: 'Back squat - 2×5 @ 75%',
 };
 
-async function renderCard() {
+async function renderCard(onCompletionChange = jest.fn()) {
   await render(
     <GestureHandlerRootView>
       <SafeAreaProvider initialMetrics={SAFE_AREA_METRICS}>
@@ -66,6 +66,7 @@ async function renderCard() {
             onSwap={jest.fn()}
             onRestStart={jest.fn()}
             onRestDismiss={jest.fn()}
+            onCompletionChange={onCompletionChange}
           />
         </ToastProvider>
       </SafeAreaProvider>
@@ -142,6 +143,34 @@ describe('ExerciseCard', () => {
         screen.getByRole('checkbox', { name: `${name} set 1, not logged` })
       ).not.toBeChecked()
     );
+  });
+
+  it('reports and marks the exercise complete once every set is logged', async () => {
+    const onCompletionChange = jest.fn();
+    await renderCard(onCompletionChange);
+    await waitFor(() =>
+      expect(onCompletionChange).toHaveBeenLastCalledWith(0, false)
+    );
+    expect(screen.queryByLabelText('All sets logged')).not.toBeOnTheScreen();
+
+    for (const set of [1, 2]) {
+      await fireEvent.press(
+        screen.getByRole('checkbox', { name: `${name} set ${set}, not logged` })
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByRole('checkbox', {
+            name: `${name} set ${set}, completed`,
+          })
+        ).toBeChecked()
+      );
+    }
+
+    expect(onCompletionChange).toHaveBeenLastCalledWith(0, true);
+    expect(screen.getByLabelText('All sets logged')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('progressbar', { name: `${name} progress` })
+    ).toHaveAccessibilityValue({ text: '2 of 2 sets logged' });
   });
 
   it('shows drag handles only in reorder mode', async () => {
