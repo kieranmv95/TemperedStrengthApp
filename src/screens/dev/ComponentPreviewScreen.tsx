@@ -9,8 +9,11 @@ import {
   AppSafeAreaView,
   AppScrollView,
   Badge,
+  Button,
+  Celebration,
   Collapsible,
   FilterChip,
+  IconButton,
   PressableCard,
   ProgressBar,
   ProgressRing,
@@ -18,6 +21,7 @@ import {
   Skeleton,
   Tag,
 } from '@/src/components/ds';
+import type { ButtonStatus } from '@/src/components/ds/Button';
 import { color, space, typography } from '@/src/constants/tokens';
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -34,6 +38,12 @@ const DEMO_PARTNER_ACCENT = '#7EC8E3';
 
 const DEMO_TOTAL_SESSIONS = 16;
 
+const NEXT_STATUS: Record<ButtonStatus, ButtonStatus> = {
+  idle: 'loading',
+  loading: 'success',
+  success: 'idle',
+};
+
 function formatKilograms(value: number): string {
   return `${value.toLocaleString('en-GB')} kg`;
 }
@@ -46,6 +56,8 @@ export function ComponentPreviewScreen() {
   const [warmupExpanded, setWarmupExpanded] = useState(false);
   const [sessionsComplete, setSessionsComplete] = useState(6);
   const [volume, setVolume] = useState(12340);
+  const [buttonStatus, setButtonStatus] = useState<ButtonStatus>('idle');
+  const [celebrationCount, setCelebrationCount] = useState(0);
   const [showSkeletons, setShowSkeletons] = useState(true);
 
   const sessionsLeft = DEMO_TOTAL_SESSIONS - sessionsComplete;
@@ -105,6 +117,57 @@ export function ComponentPreviewScreen() {
               or staying lean.
             </Text>
           </PressableCard>
+        </PreviewSection>
+
+        <PreviewSection title="Button and IconButton">
+          <Button
+            label={`Primary, ${buttonStatus}`}
+            size="large"
+            status={buttonStatus}
+            onPress={() => setLastAction('Primary button')}
+          />
+          <ActionChip
+            label="Next button state"
+            icon="refresh"
+            tone="neutral"
+            onPress={() => setButtonStatus((prev) => NEXT_STATUS[prev])}
+          />
+          <View style={styles.chipRow}>
+            <Button
+              label="Secondary"
+              variant="secondary"
+              onPress={() => setLastAction('Secondary button')}
+            />
+            <Button
+              label="Quiet"
+              variant="quiet"
+              onPress={() => setLastAction('Quiet button')}
+            />
+            <Button
+              label="Disabled"
+              disabled
+              onPress={() => setLastAction('Disabled button')}
+            />
+            <IconButton
+              icon="add"
+              onPress={() => setLastAction('Icon button')}
+              accessibilityLabel="Demo icon button"
+            />
+          </View>
+        </PreviewSection>
+
+        <PreviewSection title="Celebration">
+          <View style={styles.stage}>
+            <Celebration key={celebrationCount} icon="trophy" />
+          </View>
+          <View style={styles.chipRow}>
+            <ActionChip
+              label="Celebrate again"
+              icon="trophy-outline"
+              tone="gold"
+              onPress={() => setCelebrationCount((prev) => prev + 1)}
+            />
+          </View>
         </PreviewSection>
 
         <PreviewSection title="FilterChip">
@@ -300,6 +363,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: space.xs,
+  },
+  stage: {
+    alignItems: 'center',
+    paddingVertical: space.xl,
   },
   overline: {
     ...typography.overline,

@@ -191,6 +191,27 @@ export const elevation = {
 
 export type ElevationToken = keyof typeof elevation;
 
+/**
+ * Light cast by the few things that matter most: the next set, the active
+ * timer, primary buttons and achievements. Never on ordinary cards or headers.
+ * Animate the opacity of the glowing layer, not the shadow itself.
+ */
+export const glow = {
+  gold: { boxShadow: '0px 0px 18px rgba(255, 186, 111, 0.35)' },
+  goldStrong: { boxShadow: '0px 0px 32px rgba(255, 186, 111, 0.55)' },
+} as const satisfies Record<string, ViewStyle>;
+
+/** CSS gradients for `backgroundImage`, limited to the same places as `glow`. */
+export const gradient = {
+  goldFill: `linear-gradient(180deg, ${color.goldStrong} 0%, ${color.gold} 100%)`,
+  /** Warm light falling from the top of an achievement card. */
+  goldGlow:
+    'linear-gradient(180deg, rgba(255, 186, 111, 0.16) 0%, rgba(255, 186, 111, 0) 60%)',
+  /** Travelling highlight; fades to nothing at both ends. */
+  goldSweep:
+    'linear-gradient(90deg, rgba(255, 186, 111, 0) 0%, rgba(255, 186, 111, 0.45) 60%, rgba(255, 186, 111, 0) 100%)',
+} as const;
+
 export const motion = {
   duration: {
     instant: 100,
@@ -209,10 +230,22 @@ export const motion = {
   spring: {
     snappy: { damping: 18, stiffness: 320, mass: 1 },
     gentle: { damping: 22, stiffness: 180, mass: 1 },
+    /** Visible overshoot: button release and reward moments only. */
+    bouncy: { damping: 13, stiffness: 280, mass: 1 },
   },
+  /** Cards and other large surfaces. */
   pressScale: 0.98,
-  entranceOffset: 8,
+  buttonPressScale: 0.96,
+  /** Round icon buttons and the set check. */
+  iconPressScale: 0.88,
+  /** Achievement dialogs spring up from this. */
+  dialogStartScale: 0.85,
+  entranceOffset: 16,
   entranceStagger: 40,
+  /** Later items share the last delay, so long lists never keep anyone waiting. */
+  entranceMaxSteps: 5,
+  /** Horizontal travel when moving between sibling screens, e.g. program days. */
+  screenOffset: 40,
   /** Full cycle of the loading skeleton pulse; the only looping animation, shown while loading. */
   skeletonCycle: 1200,
 } as const;

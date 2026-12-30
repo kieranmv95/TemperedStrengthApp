@@ -4,15 +4,20 @@ import { DaySelector } from '@/src/components/DaySelector';
 import { IntensityLevelsModal } from '@/src/components/IntensityLevelsModal';
 import { MoveSessionModal } from '@/src/components/MoveSessionModal';
 import { RestTimer } from '@/src/components/RestTimer';
-import { SessionSummaryModal } from '@/src/components/SessionSummaryModal';
+import { SessionCompleteModal } from '@/src/components/SessionCompleteModal';
 import { SessionTimer } from '@/src/components/SessionTimer';
 import { SwapModal } from '@/src/components/SwapModal';
 import { TrainingMaxesCard } from '@/src/components/TrainingMaxesCard';
 import { WorkoutScreenBody } from '@/src/components/WorkoutScreenBody';
-import { AppSafeAreaView, Skeleton, StandardLayout } from '@/src/components/ds';
+import {
+  AppSafeAreaView,
+  Button,
+  ScreenTransition,
+  Skeleton,
+  StandardLayout,
+} from '@/src/components/ds';
 import { color, space, typography } from '@/src/constants/tokens';
 import { useSubscription } from '@/src/hooks/use-subscription';
-import { useWeightUnit } from '@/src/hooks/useWeightUnit';
 import { useWorkoutScreenController } from '@/src/hooks/useWorkoutScreenController';
 import { workoutScreenStyles as styles } from '@/src/screens/workoutScreenStyles';
 import { cancelTimerFinishedNotifications } from '@/src/services/localNotifications';
@@ -39,7 +44,6 @@ export const WorkoutScreen: React.FC<WorkoutScreenProps> = ({
   const tabBarHeight = useBottomTabBarHeight();
   const { isPro, isLoading: subscriptionLoading } = useSubscription();
   const c = useWorkoutScreenController();
-  const { unit: weightUnit } = useWeightUnit();
   const [trainingMaxRefresh, setTrainingMaxRefresh] = React.useState(0);
   const requireRmId = c.program?.requireRmId ?? null;
 
@@ -112,19 +116,11 @@ export const WorkoutScreen: React.FC<WorkoutScreenProps> = ({
               Alternatively, you can start a new free program by ending your
               current program in your account.
             </Text>
-            <Pressable
+            <Button
+              label="Manage subscription"
               onPress={() => router.push('/records')}
-              style={({ pressed }) => [
-                styles.startSessionButton,
-                pressed && localStyles.primaryButtonPressed,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Manage subscription"
-            >
-              <Text style={styles.startSessionButtonText}>
-                Manage subscription
-              </Text>
-            </Pressable>
+              style={localStyles.manageSubscriptionButton}
+            />
           </View>
         </StandardLayout.Body>
       </StandardLayout>
@@ -167,67 +163,69 @@ export const WorkoutScreen: React.FC<WorkoutScreenProps> = ({
         />
       )}
 
-      <WorkoutScreenBody
-        selectedDayIndex={c.selectedDayIndex}
-        isSelectedDayToday={
-          c.selectedDayIndex === null || c.selectedDayIndex === c.dayIndex
-        }
-        isRestDay={c.isRestDay}
-        programId={c.program?.id ?? null}
-        startDate={c.startDate}
-        workoutWeekPattern={c.workoutWeekPattern}
-        onProgramReset={onProgramReset}
-        showProgramCompleted={c.showProgramCompleted}
-        onViewAllPrograms={handleViewAllPrograms}
-        currentWorkout={c.currentWorkout}
-        showIntensity={!!c.program?.categories.includes('strength')}
-        onMoveSession={
-          !c.isRestDay && !c.loading && c.currentWorkout
-            ? c.openMoveSessionModal
-            : undefined
-        }
-        sessionStatus={c.sessionStatus}
-        onMarkSessionCompleted={c.handleMarkSessionCompleted}
-        onSkipSession={c.handleSkipSession}
-        slots={c.slots}
-        swapRefreshCounter={c.swapRefreshCounter}
-        completedSession={c.completedSession}
-        activeSession={c.activeSession}
-        notes={c.notes}
-        isNotesExpanded={c.isNotesExpanded}
-        scrollViewRef={c.scrollViewRef}
-        notesInputRef={c.notesInputRef}
-        tabBarHeight={tabBarHeight}
-        bottomInset={getEffectiveBottomInset(insets.bottom)}
-        onIntensityInfoPress={() => {
-          if (c.program?.categories.includes('strength')) {
-            c.setIntensityModalVisible(true);
+      <ScreenTransition order={c.loadedDayIndex ?? 0}>
+        <WorkoutScreenBody
+          selectedDayIndex={c.loadedDayIndex}
+          isSelectedDayToday={
+            c.loadedDayIndex === null || c.loadedDayIndex === c.dayIndex
           }
-        }}
-        handleRedoWorkout={c.handleRedoWorkout}
-        handleSwapClick={c.handleSwapClick}
-        handleRestStart={c.handleRestStart}
-        handleRestDismiss={c.handleRestDismiss}
-        handleNotesChange={c.handleNotesChange}
-        handleNotesFocus={c.handleNotesFocus}
-        handleNotesBlur={c.handleNotesBlur}
-        toggleNotesExpanded={c.toggleNotesExpanded}
-        onOpenCopyWorkoutNotesModal={
-          c.program != null && c.selectedDayIndex !== null
-            ? c.openCopyWorkoutNotesModal
-            : undefined
-        }
-        onExportWorkoutText={c.handleExportWorkoutText}
-        exerciseCardKeySuffix={trainingMaxRefresh}
-        headerAccessory={
-          requireRmId?.length ? (
-            <TrainingMaxesCard
-              exerciseIds={requireRmId}
-              onChanged={() => setTrainingMaxRefresh((n) => n + 1)}
-            />
-          ) : null
-        }
-      />
+          isRestDay={c.isRestDay}
+          programId={c.program?.id ?? null}
+          startDate={c.startDate}
+          workoutWeekPattern={c.workoutWeekPattern}
+          onProgramReset={onProgramReset}
+          showProgramCompleted={c.showProgramCompleted}
+          onViewAllPrograms={handleViewAllPrograms}
+          currentWorkout={c.currentWorkout}
+          showIntensity={!!c.program?.categories.includes('strength')}
+          onMoveSession={
+            !c.isRestDay && !c.loading && c.currentWorkout
+              ? c.openMoveSessionModal
+              : undefined
+          }
+          sessionStatus={c.sessionStatus}
+          onMarkSessionCompleted={c.handleMarkSessionCompleted}
+          onSkipSession={c.handleSkipSession}
+          slots={c.slots}
+          swapRefreshCounter={c.swapRefreshCounter}
+          completedSession={c.completedSession}
+          activeSession={c.activeSession}
+          notes={c.notes}
+          isNotesExpanded={c.isNotesExpanded}
+          scrollViewRef={c.scrollViewRef}
+          notesInputRef={c.notesInputRef}
+          tabBarHeight={tabBarHeight}
+          bottomInset={getEffectiveBottomInset(insets.bottom)}
+          onIntensityInfoPress={() => {
+            if (c.program?.categories.includes('strength')) {
+              c.setIntensityModalVisible(true);
+            }
+          }}
+          handleRedoWorkout={c.handleRedoWorkout}
+          handleSwapClick={c.handleSwapClick}
+          handleRestStart={c.handleRestStart}
+          handleRestDismiss={c.handleRestDismiss}
+          handleNotesChange={c.handleNotesChange}
+          handleNotesFocus={c.handleNotesFocus}
+          handleNotesBlur={c.handleNotesBlur}
+          toggleNotesExpanded={c.toggleNotesExpanded}
+          onOpenCopyWorkoutNotesModal={
+            c.program != null && c.selectedDayIndex !== null
+              ? c.openCopyWorkoutNotesModal
+              : undefined
+          }
+          onExportWorkoutText={c.handleExportWorkoutText}
+          exerciseCardKeySuffix={trainingMaxRefresh}
+          headerAccessory={
+            requireRmId?.length ? (
+              <TrainingMaxesCard
+                exerciseIds={requireRmId}
+                onChanged={() => setTrainingMaxRefresh((n) => n + 1)}
+              />
+            ) : null
+          }
+        />
+      </ScreenTransition>
 
       <SwapModal
         visible={c.swapModalVisible}
@@ -257,14 +255,9 @@ export const WorkoutScreen: React.FC<WorkoutScreenProps> = ({
         />
       ) : null}
 
-      <SessionSummaryModal
-        visible={c.sessionSummary !== null}
-        duration={c.sessionSummary?.duration ?? 0}
-        totalVolume={c.sessionSummary?.totalVolume ?? 0}
-        setsCompleted={c.sessionSummary?.setsCompleted ?? 0}
-        showStrengthStats={c.sessionSummary?.showStrengthStats ?? true}
-        weightUnit={weightUnit}
-        onDismiss={() => c.setSessionSummary(null)}
+      <SessionCompleteModal
+        visible={c.sessionCompleteVisible}
+        onDismiss={c.dismissSessionComplete}
       />
 
       <CopyWorkoutNotesModal
@@ -334,7 +327,7 @@ const localStyles = StyleSheet.create({
     ...typography.body,
     color: color.textSecondary,
   },
-  primaryButtonPressed: {
-    backgroundColor: color.goldStrong,
+  manageSubscriptionButton: {
+    marginTop: space.md,
   },
 });

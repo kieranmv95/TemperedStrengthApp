@@ -28,7 +28,6 @@ import {
   resumeRuntime,
   startRuntime,
 } from '@/src/utils/gymTimer';
-import { registerStrengthRestStarter } from '@/src/utils/gymTimer/strengthRestBridge';
 import {
   clearRestTimer,
   getGymTimerPresets,
@@ -336,13 +335,8 @@ export function GymTimerProvider({ children }: { children: React.ReactNode }) {
 
   const launchReady = useCallback(
     async (config: GymTimerConfig, autoBegin: boolean) => {
-      // Strength-rest launches skip dismissing when replacing ourselves; always
-      // clear the legacy rest timer / Live Activity so only one clock runs.
-      if (config.source?.kind !== 'strength_rest') {
-        await dismissProgramRestTimer();
-      } else {
-        await dismissProgramRestTimer();
-      }
+      // Clear the program rest timer / Live Activity so only one clock runs.
+      await dismissProgramRestTimer();
       let next = createReadyRuntime(config, settings);
       lastBeepSecRef.current = null;
       if (autoBegin) {
@@ -353,10 +347,6 @@ export function GymTimerProvider({ children }: { children: React.ReactNode }) {
         } else if (segment?.phase === 'WORK') {
           void playGymTimerBeep('work', next.muted);
         }
-      }
-      // Between-set rest stays as the floating blob so the program screen stays usable.
-      if (config.source?.kind === 'strength_rest') {
-        next = { ...next, viewState: 'minimised' };
       }
       applyRuntime(next);
     },
@@ -402,7 +392,7 @@ export function GymTimerProvider({ children }: { children: React.ReactNode }) {
         current.viewState !== 'closed' &&
         current.lifecycle !== 'done' &&
         current.lifecycle !== 'ready';
-      if (busy && config.source?.kind !== 'strength_rest') {
+      if (busy) {
         Alert.alert(
           'Replace current timer?',
           'A gym timer is already running.',
@@ -549,20 +539,6 @@ export function GymTimerProvider({ children }: { children: React.ReactNode }) {
     await saveGymTimerPresets(next);
     setPresets(next);
   }, []);
-
-  useEffect(() => {
-    registerStrengthRestStarter((durationSec) => {
-      startAndBeginGymTimer({
-        v: 1,
-        leadInSec: 0,
-        name: 'Rest',
-        source: { kind: 'strength_rest' },
-        type: 'REST',
-        config: { durationSec },
-      });
-    });
-    return () => registerStrengthRestStarter(null);
-  }, [startAndBeginGymTimer]);
 
   const value = useMemo<GymTimerContextValue>(
     () => ({

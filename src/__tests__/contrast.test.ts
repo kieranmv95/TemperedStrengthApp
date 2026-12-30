@@ -112,6 +112,25 @@ const PAIRS: ContrastPair[] = [
     kind: 'text',
   },
 
+  {
+    name: 'gold set check outline on goldTint over surface1 (next set)',
+    foreground: color.gold,
+    background: selectedChipSurface1,
+    kind: 'nonText',
+  },
+  {
+    name: 'textSecondary on goldTint over surface2 (personal best card)',
+    foreground: color.textSecondary,
+    background: selectedChipSurface2,
+    kind: 'text',
+  },
+  {
+    name: 'danger on surface3 (pressed skipped session button)',
+    foreground: color.danger,
+    background: color.surface3,
+    kind: 'text',
+  },
+
   // Text on gold fills (primary buttons, badges)
   {
     name: 'onGold on gold',
@@ -349,7 +368,6 @@ const PAIRS: ContrastPair[] = [
       },
     ]
   ),
-
 ];
 
 describe('design token contrast (WCAG 2.2 AA)', () => {

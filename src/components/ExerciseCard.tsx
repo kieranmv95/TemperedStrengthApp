@@ -1,6 +1,17 @@
 import { GlossaryText } from '@/src/components/glossary/GlossaryText';
 import { ExerciseVideoPlayButton } from '@/src/components/exercise/ExerciseVideoPlayButton';
-import { ActionChip, Tag } from '@/src/components/ds';
+import {
+  ActionChip,
+  AnimatedNumber,
+  IconButton,
+  ProgressBar,
+  Tag,
+} from '@/src/components/ds';
+import { ExerciseCompleteMark } from '@/src/components/ExerciseCompleteMark';
+import {
+  NextSetHighlight,
+  type SetRowLayout,
+} from '@/src/components/NextSetHighlight';
 import { PBDetectedModal } from '@/src/components/PBDetectedModal';
 import { color } from '@/src/constants/tokens';
 import { useSubscription } from '@/src/hooks/use-subscription';
@@ -9,12 +20,12 @@ import { useExerciseCardState } from '@/src/hooks/useExerciseCardState';
 import { useLargeText } from '@/src/hooks/useLargeText';
 import { useWeightUnit } from '@/src/hooks/useWeightUnit';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { getExerciseById } from '../data/exercises';
 import type { Exercise as ProgramExercise } from '../types/program';
 import { getAutoRestTimersEnabled } from '../utils/storage';
+import { haptics } from '../utils/haptics';
 import { formatWeightFromKg } from '../utils/weightUnits';
 import { exerciseHasVideo } from '../utils/youtube';
 import { ExerciseCardSetRow } from './ExerciseCardSetRow';
@@ -37,6 +48,10 @@ type ExerciseCardProps = {
   onRestStart: (payload: RestTimerStartPayload) => void;
   onRestDismiss: () => void;
   onSetReorderDragChange?: (dragging: boolean) => void;
+  /** The first unfinished exercise of the session: its next set is highlighted. */
+  isCurrent?: boolean;
+  /** Reports whether every set is logged, once loaded and whenever it changes. */
+  onCompletionChange?: (slotIndex: number, isComplete: boolean) => void;
 };
 
 /** Coaching notes longer than this are clamped behind "Show more". */
@@ -62,6 +77,8 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   onRestStart,
   onRestDismiss,
   onSetReorderDragChange,
+  isCurrent = false,
+  onCompletionChange,
 }) => {
   const { isPro } = useSubscription();
   const { unit: weightUnit } = useWeightUnit();
@@ -69,6 +86,12 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
   const largeText = useLargeText();
   const exercise = exerciseId ? getExerciseById(exerciseId) : null;
   const rowHeightsRef = useRef<Record<number, number>>({});
+  const [rowLayouts, setRowLayouts] = useState<Record<number, SetRowLayout>>(
+    {}
+  );
+  /** The set last tapped, so loaded and reordered sets don't celebrate. */
+  const [lastTappedSet, setLastTappedSet] = useState<number | null>(null);
+  const [lastAddedSet, setLastAddedSet] = useState<number | null>(null);
   const [reorderMode, setReorderMode] = useState(false);
   const [notesExpanded, setNotesExpanded] = useState(false);
 
@@ -77,6 +100,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
     reps,
     rpes,
     setStates,
+    isLoaded,
     loading,
     remainingSwaps,
     numberOfSets,
@@ -103,22 +127,44 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
     weightUnit,
   });
 
+  // Keep the last prompt so the dialog still has content while it fades out.
+  const [shownPb, setShownPb] = useState(pbPrompt);
+  if (pbPrompt && pbPrompt !== shownPb) {
+    setShownPb(pbPrompt);
+  }
+
   useEffect(() => {
     if (pbPrompt) {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      haptics.achievement();
     }
   }, [pbPrompt]);
+
+  const setIndexes = Array.from({ length: numberOfSets }, (_, i) => i);
+  const loggedSetCount = setIndexes.filter(
+    (i) => setStates.get(i) !== undefined
+  ).length;
+  const isComplete = loggedSetCount === numberOfSets;
+
+  useEffect(() => {
+    if (isLoaded) {
+      onCompletionChange?.(slotIndex, isComplete);
+    }
+  }, [onCompletionChange, slotIndex, isComplete, isLoaded]);
 
   const isSwapped =
     exerciseId !== null &&
     programExercise !== null &&
     exerciseId !== programExercise.id;
 
-  const handleRowLayout = useCallback((setIndex: number, height: number) => {
-    if (height > 0) {
-      rowHeightsRef.current[setIndex] = height;
-    }
-  }, []);
+  const handleRowLayout = useCallback(
+    (setIndex: number, layout: SetRowLayout) => {
+      if (layout.height > 0) {
+        rowHeightsRef.current[setIndex] = layout.height;
+        setRowLayouts((prev) => ({ ...prev, [setIndex]: layout }));
+      }
+    },
+    []
+  );
 
   const handleDragStart = useCallback(
     (_setIndex: number) => {
@@ -140,6 +186,7 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
         Math.min(numberOfSets - 1, fromIndex + delta)
       );
       if (toIndex !== fromIndex) {
+        setLastTappedSet(null);
         void handleReorderSets(fromIndex, toIndex);
       }
     },
@@ -195,12 +242,24 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
     : (programExercise?.additionalDescription ?? exercise.description);
   const notesAreLong = (description?.length ?? 0) > LONG_NOTES_LENGTH;
 
-  const firstUnloggedSet = Array.from({ length: numberOfSets }).findIndex(
-    (_, i) => setStates.get(i) === undefined
+  const firstUnloggedSet = setIndexes.findIndex(
+    (i) => setStates.get(i) === undefined
   );
   const canReorder = reorderMode && numberOfSets > 1;
+  // One glow at a time: this exercise is next, or is already under way (e.g. a superset).
+  const isUnderWay = isCurrent || loggedSetCount > 0;
+  const highlightedRow =
+    isUnderWay && !canReorder && firstUnloggedSet !== -1
+      ? (rowLayouts[firstUnloggedSet] ?? null)
+      : null;
+
+  const handleAddSet = () => {
+    setLastAddedSet(numberOfSets);
+    void incrementSets();
+  };
 
   const handleToggle = async (idx: number) => {
+    setLastTappedSet(idx);
     const nextState = await handleToggleSetState(idx);
     if (nextState !== 'completed') return;
 
@@ -300,48 +359,35 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
       </View>
 
       <View style={styles.setsHeader}>
-        <GlossaryText text="Sets" style={styles.setsTitle} />
+        <View style={styles.setsTitleRow}>
+          <GlossaryText text="Sets" style={styles.setsTitle} />
+          {isComplete ? (
+            <ExerciseCompleteMark celebrate={lastTappedSet !== null} />
+          ) : null}
+        </View>
         <View style={styles.setControls}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.roundButton,
-              pressed && styles.roundButtonPressed,
-            ]}
-            onPress={decrementSets}
+          <IconButton
+            icon="remove"
+            onPress={() => void decrementSets()}
             disabled={numberOfSets <= 1}
-            accessibilityRole="button"
             accessibilityLabel={`Remove a set from ${exercise.name}`}
-            accessibilityState={{ disabled: numberOfSets <= 1 }}
-          >
-            <Ionicons
-              name="remove"
-              size={22}
-              color={numberOfSets <= 1 ? color.textDisabled : color.textPrimary}
+          />
+          <View style={styles.setCount}>
+            <AnimatedNumber
+              value={numberOfSets}
+              style={styles.setCountText}
+              accessibilityLabel={`${numberOfSets} sets`}
             />
-          </Pressable>
-          <Text
-            style={styles.setCountText}
-            accessibilityLabel={`${numberOfSets} sets`}
-          >
-            {numberOfSets}
-          </Text>
-          <Pressable
-            style={({ pressed }) => [
-              styles.roundButton,
-              pressed && styles.roundButtonPressed,
-            ]}
-            onPress={incrementSets}
-            accessibilityRole="button"
+          </View>
+          <IconButton
+            icon="add"
+            onPress={handleAddSet}
             accessibilityLabel={`Add a set to ${exercise.name}`}
-          >
-            <Ionicons name="add" size={22} color={color.textPrimary} />
-          </Pressable>
+          />
           {restTimeSeconds && dayIndex !== null ? (
-            <Pressable
-              style={({ pressed }) => [
-                styles.roundButton,
-                pressed && styles.roundButtonPressed,
-              ]}
+            <IconButton
+              icon="time-outline"
+              iconColor={color.gold}
               onPress={() =>
                 onRestStart({
                   dayIndex,
@@ -350,33 +396,27 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
                   restTimeSeconds,
                 })
               }
-              accessibilityRole="button"
               accessibilityLabel={`Start rest timer, ${formatRestTime(restTimeSeconds)}`}
-            >
-              <Ionicons name="time-outline" size={20} color={color.gold} />
-            </Pressable>
+            />
           ) : null}
           {numberOfSets > 1 ? (
-            <Pressable
-              style={({ pressed }) => [
-                styles.roundButton,
-                reorderMode && styles.roundButtonActive,
-                pressed && styles.roundButtonPressed,
-              ]}
+            <IconButton
+              icon="swap-vertical"
+              iconColor={reorderMode ? color.gold : color.textSecondary}
               onPress={() => setReorderMode((prev) => !prev)}
-              accessibilityRole="button"
               accessibilityLabel="Reorder sets"
-              accessibilityState={{ selected: reorderMode }}
-            >
-              <Ionicons
-                name="swap-vertical"
-                size={20}
-                color={reorderMode ? color.gold : color.textSecondary}
-              />
-            </Pressable>
+              selected={reorderMode}
+            />
           ) : null}
         </View>
       </View>
+
+      <ProgressBar
+        progress={loggedSetCount / numberOfSets}
+        tone={isComplete ? 'success' : 'gold'}
+        accessibilityLabel={`${exercise.name} progress`}
+        accessibilityValueText={`${loggedSetCount} of ${numberOfSets} sets logged`}
+      />
 
       {largeText ? null : (
         <View
@@ -406,10 +446,9 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
         </View>
       )}
 
-      {Array.from({ length: numberOfSets }).map((_, setIndex) => {
-        const setState = setStates.get(setIndex);
-
-        return (
+      <View style={styles.setRows}>
+        <NextSetHighlight target={highlightedRow} />
+        {setIndexes.map((setIndex) => (
           <ExerciseCardSetRow
             key={setIndex}
             setIndex={setIndex}
@@ -420,11 +459,16 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             weightValue={weights[setIndex] || ''}
             repsValue={reps[setIndex] || ''}
             rpeValue={rpes[setIndex] || ''}
-            setState={setState}
+            setState={setStates.get(setIndex)}
             isActive={!canReorder && setIndex === firstUnloggedSet}
+            isHighlighted={
+              isUnderWay && !canReorder && setIndex === firstUnloggedSet
+            }
+            celebrate={setIndex === lastTappedSet}
+            enter={setIndex === lastAddedSet}
             repsPlaceholder={repsPlaceholder}
             loading={loading}
-            canLog={!!reps[setIndex] && !loading}
+            canLog={!!reps[setIndex]}
             canReorder={canReorder}
             onWeightChange={handleWeightChange}
             onRepsChange={handleRepsChange}
@@ -434,8 +478,8 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
             onDragEnd={handleDragEnd}
             onRowLayout={handleRowLayout}
           />
-        );
-      })}
+        ))}
+      </View>
 
       {programExercise?.canSwap !== false ? (
         <View style={styles.footer}>
@@ -454,13 +498,13 @@ export const ExerciseCard: React.FC<ExerciseCardProps> = ({
         </View>
       ) : null}
 
-      {pbPrompt && exercise ? (
+      {shownPb ? (
         <PBDetectedModal
-          visible
+          visible={pbPrompt !== null}
           exerciseName={exercise.name}
-          primaryTier={pbPrompt.primaryTier}
-          weightText={formatWeightFromKg(pbPrompt.weight, weightUnit)}
-          newRecords={pbPrompt.newRecords}
+          primaryTier={shownPb.primaryTier}
+          weightText={formatWeightFromKg(shownPb.weight, weightUnit)}
+          newRecords={shownPb.newRecords}
           onDismiss={dismissPbPrompt}
           onUpdate={confirmPbPrompt}
         />

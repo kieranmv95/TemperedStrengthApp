@@ -2,6 +2,7 @@ import {
   fiveMinuteCooldown,
   fiveMinuteWarmup,
 } from '@/src/data/programModules';
+import { motion } from '@/src/constants/tokens';
 import { useTimerNotification } from '@/src/hooks/useTimerNotification';
 import { useWeightUnit } from '@/src/hooks/useWeightUnit';
 import type {
@@ -24,6 +25,7 @@ import type {
   ProgramSessionStatuses,
   RestTimerState,
 } from '@/src/types/storage';
+import { haptics } from '@/src/utils/haptics';
 import { getProgramById } from '@/src/utils/program';
 import { buildRestTimerSurfacePayload } from '@/src/utils/restTimerSurfacePayload';
 import type { ProgramDaySplitKey } from '@/src/utils/programStartWeekday';
@@ -121,6 +123,13 @@ export function useWorkoutScreenController() {
   const [currentWorkout, setCurrentWorkout] = useState<Workout | null>(null);
   const [dayIndex, setDayIndex] = useState<number | null>(null);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number | null>(null);
+  /**
+   * The day whose content is on screen. It follows `selectedDayIndex` once that
+   * day has loaded, so the body never shows one day's workout under another.
+   */
+  const [loadedDayIndex, setLoadedDayIndex] = useState<number | null>(null);
+  const loadedDayRef = useRef<number | null>(null);
+  const dayRequestRef = useRef(0);
   const [startDate, setStartDate] = useState<string | null>(null);
   const [workoutWeekPattern, setWorkoutWeekPattern] = useState<
     ProgramDaySplitKey[] | null
@@ -151,12 +160,12 @@ export function useWorkoutScreenController() {
   const [sessionStatuses, setSessionStatuses] = useState<
     Record<number, ProgramSessionStatus>
   >({});
-  const [sessionSummary, setSessionSummary] = useState<{
-    duration: number;
-    totalVolume: number;
-    setsCompleted: number;
-    showStrengthStats: boolean;
-  } | null>(null);
+  const [sessionCompleteVisible, setSessionCompleteVisible] = useState(false);
+  const celebrationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
+  /** Changes whenever a pending celebration should no longer open. */
+  const celebrationRequestRef = useRef(0);
 
   const [moveSessionModalVisible, setMoveSessionModalVisible] = useState(false);
   const [moveSessionFromDayIndex, setMoveSessionFromDayIndex] = useState<
@@ -254,6 +263,7 @@ export function useWorkoutScreenController() {
     ) => {
       try {
         const swaps = await getExerciseSwapsForDay(dayIdx);
+        if (loadedDayRef.current !== dayIdx) return;
         const warmupEnabled =
           options?.warmupEnabled ?? warmupModuleEnabledRef.current;
         const cooldownEnabled =
@@ -326,7 +336,17 @@ export function useWorkoutScreenController() {
       const programToUse = programData ?? programRef.current;
       if (!programToUse) return;
 
+      dayRequestRef.current += 1;
+      const request = dayRequestRef.current;
+      const showDay = () => {
+        if (loadedDayRef.current === dayIdx) return;
+        loadedDayRef.current = dayIdx;
+        setLoadedDayIndex(dayIdx);
+        setSlots([]);
+      };
+
       if (dayIdx < 0) {
+        showDay();
         setNotes('');
         setIsNotesExpanded(false);
         setCompletedSession(null);
@@ -342,6 +362,9 @@ export function useWorkoutScreenController() {
           getCompletedSession(dayIdx),
           getProgramSessionStatus(dayIdx),
         ]);
+      // A newer selection won the race.
+      if (request !== dayRequestRef.current) return;
+      showDay();
       setNotes(savedNotes);
       setIsNotesExpanded(savedNotes.length > 0);
       setCompletedSession(savedCompletedSession);
@@ -567,7 +590,6 @@ export function useWorkoutScreenController() {
 
       let totalVolume = 0;
       let setsCompleted = 0;
-      let showStrengthStats = true;
 
       const programToUse = programRef.current;
       const startISO = startDateRef.current;
@@ -594,7 +616,6 @@ export function useWorkoutScreenController() {
         ).length;
         exerciseCountForAnalytics = setsCompleted;
         totalVolume = 0;
-        showStrengthStats = false;
       } else {
         const dayLogs = await getWorkoutLogsForDay(activeSession.dayIndex);
         exerciseCountForAnalytics = Object.keys(dayLogs).length;
@@ -646,12 +667,7 @@ export function useWorkoutScreenController() {
         ...current,
         [activeSession.dayIndex]: 'completed',
       }));
-      setSessionSummary({
-        duration,
-        totalVolume,
-        setsCompleted,
-        showStrengthStats,
-      });
+      setSessionCompleteVisible(true);
       await recomputeProgramCompleted();
     } catch (error) {
       console.error('Error finishing session:', error);
@@ -678,10 +694,26 @@ export function useWorkoutScreenController() {
     ]);
   }, [activeSession, finishSession]);
 
+  const cancelPendingCelebration = useCallback(() => {
+    celebrationRequestRef.current += 1;
+    if (celebrationTimerRef.current) {
+      clearTimeout(celebrationTimerRef.current);
+      celebrationTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelPendingCelebration, [cancelPendingCelebration]);
+
+  const dismissSessionComplete = useCallback(() => {
+    setSessionCompleteVisible(false);
+  }, []);
+
   const applySessionStatus = useCallback(
     async (status: ProgramSessionStatus) => {
       if (selectedDayIndex === null || !currentWorkout) return;
 
+      cancelPendingCelebration();
+      const request = celebrationRequestRef.current;
       try {
         if (status === 'skipped') {
           await clearCompletedSession(selectedDayIndex);
@@ -705,14 +737,25 @@ export function useWorkoutScreenController() {
           'Unable to save',
           'The session status could not be saved. Please try again.'
         );
+        return;
+      }
+
+      if (status === 'completed' && request === celebrationRequestRef.current) {
+        haptics.success();
+        // Opens after a beat, so the button's own success state is seen.
+        celebrationTimerRef.current = setTimeout(
+          () => setSessionCompleteVisible(true),
+          motion.duration.slow
+        );
       }
     },
-    [activeSession, currentWorkout, selectedDayIndex]
+    [activeSession, cancelPendingCelebration, currentWorkout, selectedDayIndex]
   );
 
   const unsetSessionStatus = useCallback(async () => {
     if (selectedDayIndex === null) return;
 
+    cancelPendingCelebration();
     try {
       await clearProgramSessionStatus(selectedDayIndex);
       // Also clear the completed-session record, otherwise the status would
@@ -732,7 +775,7 @@ export function useWorkoutScreenController() {
         'The session status could not be saved. Please try again.'
       );
     }
-  }, [selectedDayIndex]);
+  }, [cancelPendingCelebration, selectedDayIndex]);
 
   const handleMarkSessionCompleted = useCallback(() => {
     if (sessionStatus === 'completed') {
@@ -804,6 +847,7 @@ export function useWorkoutScreenController() {
   }, [selectedDayIndex, recomputeProgramCompleted, program, posthog]);
 
   const handleDaySelect = async (dayIdx: number) => {
+    cancelPendingCelebration();
     setSelectedDayIndex(dayIdx);
     await loadWorkoutForDay(dayIdx);
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
@@ -840,17 +884,6 @@ export function useWorkoutScreenController() {
         posthog.capture(posthogEventsNames.timer.started, {
           timer_duration_secs: payload.restTimeSeconds,
         });
-        // Prefer the gym clock for between-set rest when the provider is mounted.
-        const { startStrengthRestOnGymClock } = await import(
-          '@/src/utils/gymTimer/strengthRestBridge'
-        );
-        if (startStrengthRestOnGymClock(payload.restTimeSeconds)) {
-          await cancelTimerNotification();
-          await endRestTimerSurface();
-          setRestTimer(null);
-          await clearRestTimer();
-          return;
-        }
         const startedAt = Date.now();
         const newTimer: RestTimerState = {
           dayIndex: payload.dayIndex,
@@ -869,7 +902,7 @@ export function useWorkoutScreenController() {
         console.error('Error starting rest timer:', error);
       }
     },
-    [scheduleTimerNotification, posthog, cancelTimerNotification]
+    [scheduleTimerNotification, posthog]
   );
 
   const handleRestDismiss = useCallback(async () => {
@@ -1218,10 +1251,11 @@ export function useWorkoutScreenController() {
       from_day: wk.day,
       from_day_index: from,
     });
+    cancelPendingCelebration();
     setMoveSessionFromDayIndex(from);
     setMoveSessionSelectedToDayIndex(null);
     setMoveSessionModalVisible(true);
-  }, [selectedDayIndex, posthog]);
+  }, [cancelPendingCelebration, selectedDayIndex, posthog]);
 
   const closeMoveSessionModal = useCallback(() => {
     const from = moveSessionFromDayIndex;
@@ -1395,6 +1429,7 @@ export function useWorkoutScreenController() {
     currentWorkout,
     dayIndex,
     selectedDayIndex,
+    loadedDayIndex,
     startDate,
     program,
     isRestDay,
@@ -1414,8 +1449,8 @@ export function useWorkoutScreenController() {
     completedSession,
     sessionStatus,
     sessionStatuses,
-    sessionSummary,
-    setSessionSummary,
+    sessionCompleteVisible,
+    dismissSessionComplete,
     keyboardHeight,
     notesActive,
     scrollViewRef,

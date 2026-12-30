@@ -1,7 +1,6 @@
 import { mockReduceMotion } from '@/jest/mockReduceMotion';
-import { SessionSummaryModal } from '@/src/components/SessionSummaryModal';
+import { SessionCompleteModal } from '@/src/components/SessionCompleteModal';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { withTiming } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -10,39 +9,28 @@ const SAFE_AREA_METRICS = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-async function renderSummary(onDismiss = jest.fn()) {
+async function renderModal(onDismiss = jest.fn()) {
   await render(
-    <GestureHandlerRootView>
-      <SafeAreaProvider initialMetrics={SAFE_AREA_METRICS}>
-        <SessionSummaryModal
-          visible
-          duration={(45 * 60 + 12) * 1000}
-          totalVolume={12340}
-          setsCompleted={18}
-          weightUnit="kg"
-          onDismiss={onDismiss}
-        />
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <SafeAreaProvider initialMetrics={SAFE_AREA_METRICS}>
+      <SessionCompleteModal visible onDismiss={onDismiss} />
+    </SafeAreaProvider>
   );
   await act(async () => {});
   return { onDismiss };
 }
 
-describe('SessionSummaryModal', () => {
+describe('SessionCompleteModal', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  it('reads each stat with its value and dismisses from Done', async () => {
+  it('congratulates without any performance stats', async () => {
     mockReduceMotion(false);
-    const { onDismiss } = await renderSummary();
+    const { onDismiss } = await renderModal();
 
-    expect(
-      screen.getByRole('header', { name: 'Session complete' })
-    ).toBeOnTheScreen();
-    expect(screen.getByLabelText('Duration, 45m 12s')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Sets completed, 18')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Good job' })).toBeOnTheScreen();
+    expect(screen.getByText('Session complete')).toBeOnTheScreen();
+    expect(screen.queryByText(/\d|volume|sets|reps|duration/i)).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -50,7 +38,7 @@ describe('SessionSummaryModal', () => {
 
   it('plays the celebration burst once over duration.celebrate', async () => {
     mockReduceMotion(false);
-    await renderSummary();
+    await renderModal();
 
     expect(withTiming).toHaveBeenCalledWith(
       1,
@@ -60,7 +48,7 @@ describe('SessionSummaryModal', () => {
 
   it('skips the burst under Reduce Motion', async () => {
     mockReduceMotion(true);
-    await renderSummary();
+    await renderModal();
 
     expect(withTiming).not.toHaveBeenCalledWith(
       1,
