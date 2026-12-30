@@ -1,16 +1,22 @@
+import { AnimatedNumber, Button, Celebration } from '@/src/components/ds';
 import {
   color,
   elevation,
-  MIN_TARGET_SIZE,
+  gradient,
+  motion,
   radius,
   space,
   typography,
 } from '@/src/constants/tokens';
+import { useMotion } from '@/src/hooks/useMotion';
 import type { RepMax } from '@/src/types/personalBests';
 import { formatRepMaxLabel } from '@/src/utils/personalBests';
-import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Modal, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 
 export type PBDetectedModalProps = {
   visible: boolean;
@@ -19,21 +25,94 @@ export type PBDetectedModalProps = {
   weightText: string;
   newRecords: RepMax[];
   onDismiss: () => void;
-  onUpdate: () => void;
+  /** Closes the dialog once saved; it stays open to retry if saving fails. */
+  onUpdate: () => void | Promise<void>;
 };
 
-export function PBDetectedModal({
-  visible,
+type PBCardProps = Omit<PBDetectedModalProps, 'visible'>;
+
+function PBCard({
   exerciseName,
   primaryTier,
   weightText,
   newRecords,
   onDismiss,
   onUpdate,
-}: PBDetectedModalProps) {
+}: PBCardProps) {
+  const motionHelpers = useMotion();
+  const [saving, setSaving] = useState(false);
+  const scale = useSharedValue<number>(
+    motionHelpers.reduceMotion ? 1 : motion.dialogStartScale
+  );
   const primaryLabel = formatRepMaxLabel(primaryTier);
   const cascadeTiers = newRecords.filter((t) => t !== primaryTier);
 
+  useEffect(() => {
+    scale.set(motionHelpers.spring(1, 'bouncy'));
+  }, [scale, motionHelpers]);
+
+  const cardStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }],
+  }));
+
+  const handleUpdate = async () => {
+    setSaving(true);
+    await onUpdate();
+    setSaving(false);
+  };
+
+  return (
+    <Animated.View
+      style={[styles.card, elevation.overlay, cardStyle]}
+      accessibilityViewIsModal
+      onAccessibilityEscape={onDismiss}
+    >
+      <View style={styles.hero}>
+        <Celebration icon="trophy" />
+        <Text style={styles.title} accessibilityRole="header">
+          New personal best
+        </Text>
+        <AnimatedNumber
+          value={0}
+          format={() => weightText}
+          style={styles.weight}
+          animateOnMount
+        />
+      </View>
+      <Text style={styles.body}>
+        Update your {primaryLabel} for {exerciseName} to {weightText}?
+      </Text>
+      {cascadeTiers.length > 0 ? (
+        <Text style={styles.body}>
+          This also beats your {cascadeTiers.map(formatRepMaxLabel).join(', ')}.
+        </Text>
+      ) : null}
+      <View style={styles.actions}>
+        <Button
+          label="Dismiss"
+          variant="secondary"
+          onPress={onDismiss}
+          accessibilityLabel="Dismiss, keep current personal best"
+          style={styles.action}
+        />
+        <Button
+          label="Update"
+          status={saving ? 'loading' : 'idle'}
+          onPress={() => void handleUpdate()}
+          accessibilityLabel={`Update ${primaryLabel} to ${weightText}`}
+          style={styles.action}
+        />
+      </View>
+    </Animated.View>
+  );
+}
+
+/** Celebrates a new personal best and offers to save it to the user's records. */
+export function PBDetectedModal({
+  visible,
+  onDismiss,
+  ...cardProps
+}: PBDetectedModalProps) {
   return (
     <Modal
       visible={visible}
@@ -43,54 +122,7 @@ export function PBDetectedModal({
       onRequestClose={onDismiss}
     >
       <View style={styles.overlay}>
-        <View
-          style={[styles.card, elevation.overlay]}
-          accessibilityViewIsModal
-          onAccessibilityEscape={onDismiss}
-        >
-          <View style={styles.titleRow}>
-            <Ionicons name="trophy" size={22} color={color.gold} />
-            <Text style={styles.title} accessibilityRole="header">
-              New personal best
-            </Text>
-          </View>
-          <Text style={styles.body}>
-            Update your {primaryLabel} for {exerciseName} to{' '}
-            <Text style={styles.weight}>{weightText}</Text>?
-          </Text>
-          {cascadeTiers.length > 0 ? (
-            <Text style={styles.cascade}>
-              This also beats your{' '}
-              {cascadeTiers.map(formatRepMaxLabel).join(', ')}.
-            </Text>
-          ) : null}
-          <View style={styles.actions}>
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                styles.buttonSecondary,
-                pressed && styles.buttonSecondaryPressed,
-              ]}
-              onPress={onDismiss}
-              accessibilityRole="button"
-              accessibilityLabel="Dismiss, keep current personal best"
-            >
-              <Text style={styles.buttonSecondaryText}>Dismiss</Text>
-            </Pressable>
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                styles.buttonPrimary,
-                pressed && styles.buttonPrimaryPressed,
-              ]}
-              onPress={onUpdate}
-              accessibilityRole="button"
-              accessibilityLabel={`Update ${primaryLabel} to ${weightText}`}
-            >
-              <Text style={styles.buttonPrimaryText}>Update</Text>
-            </Pressable>
-          </View>
-        </View>
+        <PBCard {...cardProps} onDismiss={onDismiss} />
       </View>
     </Modal>
   );
@@ -105,32 +137,30 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: color.surface2,
+    backgroundImage: gradient.goldGlow,
     borderRadius: radius.lg,
     padding: space.xl,
     gap: space.sm,
   },
-  titleRow: {
-    flexDirection: 'row',
+  hero: {
     alignItems: 'center',
-    gap: space.xs,
+    gap: space.sm,
+    paddingTop: space.md,
   },
   title: {
     ...typography.title2,
     color: color.textPrimary,
-    flex: 1,
-  },
-  body: {
-    ...typography.body,
-    color: color.textSecondary,
+    textAlign: 'center',
+    marginTop: space.xs,
   },
   weight: {
-    ...typography.headline,
-    fontVariant: ['tabular-nums'],
+    ...typography.numericLarge,
     color: color.gold,
   },
-  cascade: {
+  body: {
     ...typography.callout,
     color: color.textSecondary,
+    textAlign: 'center',
   },
   actions: {
     flexDirection: 'row',
@@ -138,33 +168,8 @@ const styles = StyleSheet.create({
     gap: space.xs,
     marginTop: space.sm,
   },
-  button: {
+  action: {
     flexGrow: 1,
     flexBasis: 120,
-    minHeight: MIN_TARGET_SIZE,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonPrimary: {
-    backgroundColor: color.gold,
-  },
-  buttonPrimaryPressed: {
-    backgroundColor: color.goldStrong,
-  },
-  buttonPrimaryText: {
-    ...typography.calloutStrong,
-    color: color.onGold,
-  },
-  buttonSecondary: {
-    borderWidth: 1,
-    borderColor: color.borderStrong,
-  },
-  buttonSecondaryPressed: {
-    backgroundColor: color.surface3,
-  },
-  buttonSecondaryText: {
-    ...typography.calloutStrong,
-    color: color.textPrimary,
   },
 });
