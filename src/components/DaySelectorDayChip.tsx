@@ -1,8 +1,13 @@
 import { color } from '@/src/constants/tokens';
+import { useMotion } from '@/src/hooks/useMotion';
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Pressable, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import {
   STATUS_ICON_SIZE,
   daySelectorStyles as styles,
@@ -29,8 +34,37 @@ const STATUS_DESCRIPTION: Record<DotKind, string> = {
   none: ', rest day',
 };
 
+/** Check that springs in when a day is completed while on screen. */
+function NewlyCompletedMark() {
+  const motionHelpers = useMotion();
+  const scale = useSharedValue(motionHelpers.reduceMotion ? 1 : 0);
+
+  useEffect(() => {
+    scale.set(motionHelpers.spring(1, 'bouncy'));
+  }, [scale, motionHelpers]);
+
+  const markStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }],
+  }));
+
+  return (
+    <Animated.View style={markStyle}>
+      <Ionicons
+        name="checkmark"
+        size={STATUS_ICON_SIZE}
+        color={color.success}
+      />
+    </Animated.View>
+  );
+}
+
 function StatusMark({ dotKind }: { dotKind: DotKind }) {
+  const [initialDotKind] = useState(dotKind);
+
   if (dotKind === 'completed') {
+    if (initialDotKind !== 'completed') {
+      return <NewlyCompletedMark />;
+    }
     return (
       <Ionicons
         name="checkmark"

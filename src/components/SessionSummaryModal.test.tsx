@@ -48,6 +48,29 @@ describe('SessionSummaryModal', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves out stats that were not recorded', async () => {
+    mockReduceMotion(false);
+    await render(
+      <GestureHandlerRootView>
+        <SafeAreaProvider initialMetrics={SAFE_AREA_METRICS}>
+          <SessionSummaryModal
+            visible
+            duration={null}
+            totalVolume={0}
+            setsCompleted={3}
+            weightUnit="kg"
+            onDismiss={jest.fn()}
+          />
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    );
+    await act(async () => {});
+
+    expect(screen.getByLabelText('Sets completed, 3')).toBeOnTheScreen();
+    expect(screen.queryByText('Duration')).not.toBeOnTheScreen();
+    expect(screen.queryByText('Total volume')).not.toBeOnTheScreen();
+  });
+
   it('plays the celebration burst once over duration.celebrate', async () => {
     mockReduceMotion(false);
     await renderSummary();

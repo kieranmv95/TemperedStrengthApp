@@ -1,34 +1,25 @@
-import { AnimatedNumber, BottomSheet } from '@/src/components/ds';
 import {
-  color,
-  MIN_TARGET_SIZE,
-  radius,
-  space,
-  typography,
-} from '@/src/constants/tokens';
-import { useMotion } from '@/src/hooks/useMotion';
-import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
+  AnimatedNumber,
+  BottomSheet,
+  Button,
+  Celebration,
+} from '@/src/components/ds';
+import { color, radius, space, typography } from '@/src/constants/tokens';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import type { WeightUnit } from '../utils/storage';
 import { formatVolumeFromKg } from '../utils/weightUnits';
 
 type SessionSummaryModalProps = {
   visible: boolean;
-  duration: number;
+  /** Milliseconds, or null when the session has no recorded start. */
+  duration: number | null;
   totalVolume: number;
   setsCompleted: number;
   showStrengthStats?: boolean;
   weightUnit: WeightUnit;
   onDismiss: () => void;
 };
-
-const BADGE_SIZE = 64;
-const BURST_END_SCALE = 1.6;
 
 const formatDuration = (totalSeconds: number): string => {
   const hours = Math.floor(totalSeconds / 3600);
@@ -43,30 +34,6 @@ const formatDuration = (totalSeconds: number): string => {
   }
   return `${seconds}s`;
 };
-
-/** A single gold ring that expands and fades once. Not rendered under Reduce Motion. */
-function CelebrationBurst() {
-  const motionHelpers = useMotion();
-  const progress = useSharedValue(0);
-
-  useEffect(() => {
-    progress.set(motionHelpers.timing(1, 'celebrate', 'standard'));
-  }, [progress, motionHelpers]);
-
-  const burstStyle = useAnimatedStyle(() => ({
-    opacity: 0.6 * (1 - progress.get()),
-    transform: [{ scale: 1 + (BURST_END_SCALE - 1) * progress.get() }],
-  }));
-
-  return (
-    <Animated.View
-      style={[styles.burst, burstStyle]}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    />
-  );
-}
 
 type StatProps = {
   label: string;
@@ -101,56 +68,42 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
   weightUnit,
   onDismiss,
 }) => {
-  const { reduceMotion } = useMotion();
-  const durationSeconds = Math.floor(duration / 1000);
+  const showSets = showStrengthStats && setsCompleted > 0;
+  const showVolume = showSets && totalVolume > 0;
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onDismiss}
       title="Session complete"
-      footer={
-        <Pressable
-          style={({ pressed }) => [
-            styles.doneButton,
-            pressed && styles.doneButtonPressed,
-          ]}
-          onPress={onDismiss}
-          accessibilityRole="button"
-        >
-          <Text style={styles.doneButtonText}>Done</Text>
-        </Pressable>
-      }
+      footer={<Button label="Done" size="large" onPress={onDismiss} />}
     >
       <View style={styles.hero}>
-        <View style={styles.badgeFrame}>
-          {visible && !reduceMotion ? <CelebrationBurst /> : null}
-          <View style={styles.badge}>
-            <Ionicons name="trophy" size={28} color={color.onGold} />
-          </View>
-        </View>
-        <Text style={styles.subtitle}>Great work. Here’s your summary.</Text>
+        <Celebration icon="trophy" />
+        <Text style={styles.subtitle}>
+          {duration !== null || showSets
+            ? 'Great work. Here’s your summary.'
+            : 'Great work.'}
+        </Text>
       </View>
 
       <View style={styles.stats}>
-        <Stat
-          label="Duration"
-          value={durationSeconds}
-          format={formatDuration}
-        />
-        {showStrengthStats ? (
-          <>
-            <Stat
-              label="Total volume"
-              value={totalVolume}
-              format={(value) => formatVolumeFromKg(value, weightUnit)}
-            />
-            <Stat
-              label="Sets completed"
-              value={setsCompleted}
-              format={String}
-            />
-          </>
+        {duration !== null ? (
+          <Stat
+            label="Duration"
+            value={Math.floor(duration / 1000)}
+            format={formatDuration}
+          />
+        ) : null}
+        {showVolume ? (
+          <Stat
+            label="Total volume"
+            value={totalVolume}
+            format={(value) => formatVolumeFromKg(value, weightUnit)}
+          />
+        ) : null}
+        {showSets ? (
+          <Stat label="Sets completed" value={setsCompleted} format={String} />
         ) : null}
       </View>
     </BottomSheet>
@@ -160,27 +113,8 @@ export const SessionSummaryModal: React.FC<SessionSummaryModalProps> = ({
 const styles = StyleSheet.create({
   hero: {
     alignItems: 'center',
-    gap: space.sm,
-  },
-  badgeFrame: {
-    width: BADGE_SIZE,
-    height: BADGE_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  burst: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: BADGE_SIZE / 2,
-    borderWidth: 2,
-    borderColor: color.gold,
-  },
-  badge: {
-    width: BADGE_SIZE,
-    height: BADGE_SIZE,
-    borderRadius: BADGE_SIZE / 2,
-    backgroundColor: color.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
+    gap: space.md,
+    paddingVertical: space.lg,
   },
   subtitle: {
     ...typography.callout,
@@ -203,19 +137,5 @@ const styles = StyleSheet.create({
   statLabel: {
     ...typography.caption,
     color: color.textSecondary,
-  },
-  doneButton: {
-    minHeight: MIN_TARGET_SIZE,
-    borderRadius: radius.pill,
-    backgroundColor: color.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  doneButtonPressed: {
-    backgroundColor: color.goldStrong,
-  },
-  doneButtonText: {
-    ...typography.calloutStrong,
-    color: color.onGold,
   },
 });
